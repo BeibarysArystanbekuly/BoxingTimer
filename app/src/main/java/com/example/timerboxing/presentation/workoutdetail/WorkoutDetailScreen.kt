@@ -40,7 +40,9 @@ fun WorkoutDetailScreen(
     onPlayPause: () -> Unit = {},
     onStop: () -> Unit = {},
     onNext: () -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    isNotificationPermissionDenied: Boolean = false,
+    onOpenNotificationSettings: () -> Unit = {}
 ) {
     val workout = uiState.workout
     val isFinished = uiState.phase == WorkoutPhase.FINISHED
@@ -137,6 +139,16 @@ fun WorkoutDetailScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (isNotificationPermissionDenied) {
+                    Text(
+                        "Notifications are off. The workout continues without notification alerts.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    Button(onClick = onOpenNotificationSettings) {
+                        Text("Open notification settings")
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

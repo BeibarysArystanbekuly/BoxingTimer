@@ -38,10 +38,16 @@ fun WorkoutListScreen(
     onSortChange: (WorkoutSortOrder) -> Unit = {},
     onRetry: () -> Unit = {},
     onSimulateError: () -> Unit = {},
-    onBrowseExercises: () -> Unit = {}
+    onBrowseExercises: () -> Unit = {},
+    onFindGyms: () -> Unit = {},
+    onSignOut: () -> Unit = {}
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Timer Boxing") }) }
+        topBar = {
+            TopAppBar(title = { Text("Timer Boxing") }, actions = {
+                TextButton(onClick = onSignOut) { Text("Sign out") }
+            })
+        }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -60,6 +66,7 @@ fun WorkoutListScreen(
             }
             item {
                 TextButton(onClick = onBrowseExercises) { Text("Browse exercises") }
+                TextButton(onClick = onFindGyms) { Text("Find nearby boxing gyms") }
             }
             item {
                 OutlinedTextField(

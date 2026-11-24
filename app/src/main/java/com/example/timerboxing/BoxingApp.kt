@@ -1,7 +1,12 @@
 package com.example.timerboxing
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
+import com.example.timerboxing.presentation.auth.AuthScreen
+import com.example.timerboxing.presentation.auth.AuthViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -11,29 +16,43 @@ import com.example.timerboxing.presentation.workoutdetail.WorkoutDetailRoute
 import com.example.timerboxing.presentation.exerciselist.ExerciseListRoute
 import com.example.timerboxing.presentation.workoutlist.WorkoutListRoute
 import com.example.timerboxing.presentation.workoutsettings.WorkoutSettingsRoute
+import com.example.timerboxing.presentation.nearbygyms.NearbyGymsRoute
 
 @Composable
-fun BoxingApp() {
+fun BoxingApp(authModel: AuthViewModel = koinViewModel()) {
+    val userId by authModel.userId.collectAsStateWithLifecycle()
+    val authState by authModel.uiState.collectAsStateWithLifecycle()
+    if (userId == null) {
+        AuthScreen(authState, authModel::submit, authModel::clearError)
+    } else {
+        key(userId) { AuthenticatedApp(authModel::signOut) }
+    }
+}
+
+@Composable
+private fun AuthenticatedApp(onSignOut: () -> Unit) {
     val navController = rememberNavController()
-    val application = LocalContext.current.applicationContext as BoxingApplication
-    val repository = application.repository
     NavHost(navController = navController, startDestination = "workouts") {
         composable("workouts") {
-            WorkoutListRoute(repository, onWorkoutClick = { workoutId ->
+            WorkoutListRoute(onWorkoutClick = { workoutId ->
                 navController.navigate("workout/$workoutId") { launchSingleTop = true }
             }, onBrowseExercises = {
                 navController.navigate("exercises") { launchSingleTop = true }
-            })
+            }, onFindGyms = {
+                navController.navigate("gyms") { launchSingleTop = true }
+            }, onSignOut = onSignOut)
+        }
+        composable("gyms") {
+            NearbyGymsRoute(onBack = { navController.popBackStack() })
         }
         composable("exercises") {
-            ExerciseListRoute(application.exerciseRepository, onBack = { navController.popBackStack() })
+            ExerciseListRoute(onBack = { navController.popBackStack() })
         }
         composable(
             route = "workout/{workoutId}",
             arguments = listOf(navArgument("workoutId") { type = NavType.IntType })
         ) { entry ->
             WorkoutDetailRoute(
-                repository = repository,
                 onBack = { navController.popBackStack() },
                 onSettings = {
                     navController.navigate("settings/${entry.arguments?.getInt("workoutId")}") { launchSingleTop = true }
@@ -45,7 +64,6 @@ fun BoxingApp() {
             arguments = listOf(navArgument("workoutId") { type = NavType.IntType })
         ) {
             WorkoutSettingsRoute(
-                repository = repository,
                 onBack = { navController.popBackStack() },
                 onSaved = { workoutId ->
                     navController.popBackStack("workout/$workoutId", inclusive = false)

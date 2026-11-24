@@ -1,5 +1,61 @@
 TimerBoxing
 
+## Firebase setup
+
+The app includes Authentication, Firestore, Cloud Messaging, Analytics, and
+coroutines Play services support for `Task.await()`. The Google Services plugin
+is applied, and `app/google-services.json` matches `com.example.timerboxing`.
+Dependencies follow the [Firebase Android setup guide](https://firebase.google.com/docs/android/setup).
+
+Complete or verify these steps in the Firebase Console for the configured project:
+
+1. Enable Google Analytics under Project settings > Integrations.
+2. Enable Authentication > Sign-in method > Email/Password.
+3. Create a Firestore database in production mode, choosing a location near your
+   users. Keep the production access rules until data access is implemented.
+4. Sync Gradle and run the app on a device with Google Play services. Check
+   Analytics for incoming events; reporting is not immediate.
+
+Adding these SDKs does not upload local workouts to Firestore or implement a
+notification UI. Console settings and Analytics event delivery must be verified
+against the live Firebase project.
+
+## Sign-up and login
+
+In Firebase Console, open Authentication, select Sign-in method, enable the
+Email/Password provider, and save. The Android configuration is in
+`app/google-services.json`. No Firestore database is needed for authentication.
+Firebase BoM 34.7.0 is used with this project's Kotlin 2.2 toolchain; the Auth
+SDK in BoM 35.2.0 requires newer Kotlin metadata support.
+
+Signed-out users see the login form and can switch to sign-up. Successful
+authentication opens the workouts screen. Firebase persists the session across
+app restarts; **Sign out** on the workout list returns to login and removes the
+authenticated navigation stack. Passwords are masked and are not saved in UI
+saved state. Workout data remains local to the device, not scoped to accounts.
+
+Run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest` for build and unit checks.
+For a live check, create an account, sign out, log in again, and restart the app
+to verify session restoration. Firebase Console's Authentication Users tab should
+show the account. `AuthViewModelTest` uses a fake repository; it does not create
+real Firebase accounts.
+
+## Nearby boxing gyms
+
+Choose **Find nearby boxing gyms** on the workout list, then **Allow location and search**.
+The feature requests approximate foreground location only and sends that location to
+the public OpenStreetMap Overpass API to find places tagged `sport=boxing` within 10 km.
+No API key is required. Public-service availability and local map coverage vary;
+an empty result is a successful search, not a network error. Results link to Maps,
+and the screen includes OpenStreetMap attribution.
+
+Permission denial has its own allow/settings flow. Once permission is granted,
+searches use `Loading`, `Error` with **Retry**, or `Success`. Retry gets location again
+and repeats the request. Enable device Location and an internet connection first.
+
+`NearbyGymsViewModelTest` checks failure/retry recovery, cancellation on permission
+loss.
+
 ## MVVM architecture
 
 [design/architecture.mmd](design/architecture.mmd) is the editable Mermaid diagram.

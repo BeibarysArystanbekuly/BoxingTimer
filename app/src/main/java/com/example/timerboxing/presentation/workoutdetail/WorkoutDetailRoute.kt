@@ -13,23 +13,23 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.timerboxing.domain.repository.WorkoutRepository
+import org.koin.compose.viewmodel.koinViewModel
+import com.example.timerboxing.presentation.permission.NotificationPermissionState
+import com.example.timerboxing.presentation.permission.rememberNotificationPermissionController
 import com.example.timerboxing.presentation.workoutdetail.platform.WorkoutLifecycleObserver
 import com.example.timerboxing.presentation.workoutdetail.platform.rememberWorkoutSignal
 
 @Composable
-fun WorkoutDetailRoute(repository: WorkoutRepository, onBack: () -> Unit, onSettings: () -> Unit) {
-    val model: WorkoutDetailViewModel = viewModel(factory = viewModelFactory {
-        initializer { WorkoutDetailViewModel(repository, createSavedStateHandle()) }
-    })
+fun WorkoutDetailRoute(
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    model: WorkoutDetailViewModel = koinViewModel(),
+) {
     val state by model.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
+    val notificationPermission = rememberNotificationPermissionController(context)
     val activity = remember(context) {
         generateSequence(context) { (it as? ContextWrapper)?.baseContext }
             .filterIsInstance<Activity>().firstOrNull()
@@ -60,7 +60,19 @@ fun WorkoutDetailRoute(repository: WorkoutRepository, onBack: () -> Unit, onSett
         }
     }
     val navigateBack = { model.onPause(); onBack() }
+    val onPlayPause = {
+        if (!state.isRunning && notificationPermission.state in setOf(
+                NotificationPermissionState.NotRequested,
+                NotificationPermissionState.RequestAgain,
+            )
+        ) {
+            notificationPermission.requestPermission()
+        }
+        model.onPlayPause()
+    }
     BackHandler(onBack = navigateBack)
     WorkoutDetailScreen(state, navigateBack, { model.onPause(); onSettings() },
-        model::onPlayPause, model::onStop, model::onNext, model::onRetry)
+        onPlayPause, model::onStop, model::onNext, model::onRetry,
+        notificationPermission.state == NotificationPermissionState.Denied,
+        notificationPermission.openSettings)
 }

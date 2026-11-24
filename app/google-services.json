@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "490206144335",
+    "project_id": "timer-boxing",
+    "storage_bucket": "timer-boxing.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:490206144335:android:d5792a74e53abf7c60073a",
+        "android_client_info": {
+          "package_name": "com.example.timerboxing"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB5DtJmZrgiLoTX9Jp32Ow6_ed7FPoUwIs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
