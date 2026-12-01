@@ -60,19 +60,9 @@ fun WorkoutDetailRoute(
         }
     }
     val navigateBack = { model.onPause(); onBack() }
-    val onPlayPause = {
-        if (!state.isRunning && notificationPermission.state in setOf(
-                NotificationPermissionState.NotRequested,
-                NotificationPermissionState.RequestAgain,
-            )
-        ) {
-            notificationPermission.requestPermission()
-        }
-        model.onPlayPause()
-    }
     BackHandler(onBack = navigateBack)
     WorkoutDetailScreen(state, navigateBack, { model.onPause(); onSettings() },
-        onPlayPause, model::onStop, model::onNext, model::onRetry,
+        model::onPlayPause, model::onStop, model::onNext, model::onRetry,
         notificationPermission.state == NotificationPermissionState.Denied,
         notificationPermission.openSettings)
 }

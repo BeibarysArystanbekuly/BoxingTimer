@@ -16,9 +16,9 @@ Complete or verify these steps in the Firebase Console for the configured projec
 4. Sync Gradle and run the app on a device with Google Play services. Check
    Analytics for incoming events; reporting is not immediate.
 
-Adding these SDKs does not upload local workouts to Firestore or implement a
-notification UI. Console settings and Analytics event delivery must be verified
-against the live Firebase project.
+Local timer presets are not uploaded to Firestore. Notes and push token storage
+are described below. Console settings and Analytics event delivery must be
+verified against the live Firebase project.
 
 ## SIS7 step 4: Firestore notes and live list
 
@@ -80,6 +80,54 @@ Rules in the `timer-boxing` Firebase Console, choose **get**, and use location
 `users/sis7-owner/notes/x`. With Authentication enabled and UID `sis7-owner`,
 Run should allow the read. Change only the UID to `sis7-other`: Run should deny
 it. Turn Authentication off and run again: access should also be denied.
+
+## SIS7 step 6: Push notifications (FCM)
+
+`notifications/PushService.kt` handles refreshed FCM tokens and foreground
+messages, using the notification payload's title/body or the corresponding data
+fields. It is registered as a non-exported `MESSAGING_EVENT` service. A shared
+`training_updates` channel and monochrome icon are configured for both the app's
+notification helper and FCM's background notification display. Tapping a
+notification opens the app.
+
+`BoxingApplication` starts an authentication listener that fetches the FCM token
+with `await()` after sign-in, sign-up, or session restoration and merges
+`fcmToken` into `users/{uid}`. `onNewToken` saves refreshed tokens too. Signed-out
+users are skipped, and a user change during token retrieval prevents writing
+to the previous account. Token failures are logged without blocking login;
+signing in again or using the notification action retries synchronization.
+
+On the workout list, choose **Enable notifications** to request permission on
+Android 13+. The app does not show a permission prompt at launch or when starting
+a timer. After permission is granted or repeatedly denied, **Notification
+settings** opens system settings. Creating the channel at launch does not request
+the Android 13+ permission. Denial is respected by the notification helper.
+
+### Live delivery check
+
+1. Run the debug app on a connected device or an emulator with Google Play
+   services, sign in, and allow notifications using **Enable notifications**.
+2. Filter Logcat by `PushTokens`. Copy the `FCM token:` value and check for
+   `FCM token saved`. The token is logged only in debug builds. Verify that
+   Firestore's `users/{uid}` document has `fcmToken` without losing other fields.
+3. In Firebase Console for `timer-boxing`, open Messaging > New campaign >
+   Notifications, enter a title/body, and choose **Send test message** with that
+   token. Press Home first and verify a notification appears in the background.
+4. Bring the app to the foreground and send another test. Verify the app's
+   notification appears, then tap it to reopen Timer Boxing.
+5. Deny notifications in system settings and repeat: no notification should be
+   displayed. Re-enable permission to resume delivery display.
+
+This follows the assignment's single `fcmToken` field: the last device registered
+for an account replaces its previous token. Sign-out does not revoke an already
+issued device token or remove it from the former user's document. Multi-device
+token storage and sign-out token cleanup are not implemented here.
+
+Verification on 1 December 2026: debug APK build, all 54 JVM tests (including
+three token-sync tests), and Android lint passed. No ADB device was connected,
+so foreground/background FCM delivery and the permission dialog remain untested
+on a device. Unit tests cover signed-out behavior, token refresh, and an account
+change while token retrieval is pending.
 
 ## Sign-up and login
 

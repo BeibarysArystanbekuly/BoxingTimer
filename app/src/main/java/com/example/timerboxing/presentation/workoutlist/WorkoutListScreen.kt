@@ -42,6 +42,8 @@ fun WorkoutListScreen(
     onFindGyms: () -> Unit = {},
     onSignOut: () -> Unit = {},
     onNotes: () -> Unit = {},
+    notificationActionLabel: String = "Enable notifications",
+    onNotifications: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -69,6 +71,7 @@ fun WorkoutListScreen(
                 TextButton(onClick = onBrowseExercises) { Text("Browse exercises") }
                 TextButton(onClick = onFindGyms) { Text("Find nearby boxing gyms") }
                 TextButton(onClick = onNotes) { Text("Workout notes") }
+                TextButton(onClick = onNotifications) { Text(notificationActionLabel) }
             }
             item {
                 OutlinedTextField(

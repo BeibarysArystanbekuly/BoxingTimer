@@ -1,5 +1,14 @@
 # AI usage
 
+## SIS7 step 6 - Push notifications
+
+I supplied the FCM step screenshot. Codex added the messaging service, token
+synchronization after authentication and token refresh, notification channel and
+display helper, manifest entries, and an explicit notification permission action.
+It moved the permission request away from timer start to that action. Codex ran
+the debug build, all 54 JVM tests, and lint successfully. No ADB device was
+connected, so live foreground/background delivery was not verified.
+
 ## SIS7 step 5 - Security rules
 
 I asked Codex to implement step 5 from the supplied screenshot. Codex updated
