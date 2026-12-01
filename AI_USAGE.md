@@ -1,5 +1,15 @@
 # AI usage
 
+## SIS7 step 5 - Security rules
+
+I asked Codex to implement step 5 from the supplied screenshot. Codex updated
+the owner-only rule to cover the user's document and all nested documents,
+added Firebase CLI deployment configuration, and published it to `timer-boxing`.
+The deployment enabled the Firestore API and created the default database.
+Codex read back the published rules and verified 12 simulated access cases using
+Firebase's Rules test API. This was API verification, not a manual Console
+Rules Playground test.
+
 ## SIS7 step 4 - Firestore notes
 
 I supplied the step 4 screenshot and asked Codex to implement it. Codex added

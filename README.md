@@ -55,6 +55,32 @@ console/device check still needs to be performed; unit tests do not verify it.
 Verification on 1 December 2026: `:app:assembleDebug`, all 51 tests through
 `:app:testDebugUnitTest` (including three notes tests), and `:app:lintDebug` passed.
 
+## SIS7 step 5: Security rules
+
+`firestore.rules` now matches the assignment: authenticated users can read and
+write only their own `users/{userId}` document and its nested documents, including
+notes. Other users and signed-out requests are denied; paths outside `users`
+remain denied. `firebase.json` points the CLI at this rules file.
+
+On 1 December 2026, Codex deployed these rules to `timer-boxing` using
+`firebase deploy --only firestore:rules --project timer-boxing --non-interactive`.
+Firebase enabled the previously disabled Firestore API and created the default
+database during deployment. The published rules were read back and matched the
+local file. No Gradle changes were required.
+
+Firebase's Rules test API passed all 12 simulations: get, create, update, and
+delete at `users/sis7-owner/notes/x`, each tested as the owner (allowed), a
+different UID (denied), and signed out (denied). These were simulated requests;
+no note documents or authentication accounts were created by the tests.
+The tests used the [Rules test API](https://firebase.google.com/docs/reference/rules/rest/v1/projects/test),
+not clicks in the Console Rules Playground.
+
+To reproduce the assignment's check in the Rules Playground, open Firestore >
+Rules in the `timer-boxing` Firebase Console, choose **get**, and use location
+`users/sis7-owner/notes/x`. With Authentication enabled and UID `sis7-owner`,
+Run should allow the read. Change only the UID to `sis7-other`: Run should deny
+it. Turn Authentication off and run again: access should also be denied.
+
 ## Sign-up and login
 
 In Firebase Console, open Authentication, select Sign-in method, enable the
