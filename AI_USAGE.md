@@ -1,5 +1,13 @@
 # AI usage
 
+## SIS7 step 4 - Firestore notes
+
+I supplied the step 4 screenshot and asked Codex to implement it. Codex added
+per-account workout notes, a Firestore DTO and repository, the live-list
+ViewModel and screen, navigation, owner-only rules, and fake-repository tests.
+The README includes the separate Firebase Console setup and live verification
+steps; their results are not claimed as tested by the unit tests.
+
 ## Tool I used
 
 I used OpenAI Codex in this project. The assistance included writing and changing

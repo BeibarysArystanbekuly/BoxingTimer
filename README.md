@@ -12,13 +12,48 @@ Complete or verify these steps in the Firebase Console for the configured projec
 1. Enable Google Analytics under Project settings > Integrations.
 2. Enable Authentication > Sign-in method > Email/Password.
 3. Create a Firestore database in production mode, choosing a location near your
-   users. Keep the production access rules until data access is implemented.
+   users. Publish the per-user notes rules from `firestore.rules` in the Rules tab.
 4. Sync Gradle and run the app on a device with Google Play services. Check
    Analytics for incoming events; reporting is not immediate.
 
 Adding these SDKs does not upload local workouts to Firestore or implement a
 notification UI. Console settings and Analytics event delivery must be verified
 against the live Firebase project.
+
+## SIS7 step 4: Firestore notes and live list
+
+Open **Workout notes** from the workouts screen after signing in. Add a training
+note, mark it done with the checkbox, or delete it. Notes are stored separately
+for each account at `users/{uid}/notes/{documentId}`; timer presets remain local.
+`NoteDto` holds the document ID and server-created timestamp. The repository
+observes snapshots ordered by `createdAt` descending and awaits each write.
+The domain `Note` stays independent of Firebase. The ViewModel uses `map`,
+`catch`, and `stateIn` to expose Loading, Success, and Error, with Retry for
+listener errors and a separate error for failed writes that preserves the draft.
+The listener switches with authentication and stops when the screen is no longer
+collected (after a five-second grace period).
+
+Before the live check, create the default Firestore database and publish
+`firestore.rules` in Firebase Console. These rules restrict notes to their owner;
+the file is not deployed by building the app. If the project already has other
+rules, merge this notes match into them instead of replacing unrelated rules.
+
+1. Sign in, open Workout notes, and add a note.
+2. In Firestore Console, inspect `users/{uid}/notes`: the document should contain
+   `title`, `done`, and a server `createdAt` timestamp.
+3. Edit `title` or `done` in the console while the screen stays open. The app
+   should update without navigation or refresh. Test the checkbox and Delete too.
+4. Sign out and use a second account; its notes should be separate.
+
+Console-created notes must include `createdAt` as a timestamp to appear in the
+ordered query. Cached notes can remain visible offline, and writes may stay
+pending until reconnection. The saving indicator waits for server acknowledgement.
+`NotesViewModelTest` checks live emissions, retry, draft preservation, duplicate
+write prevention, and done/delete actions using a fake repository. The live
+console/device check still needs to be performed; unit tests do not verify it.
+
+Verification on 1 December 2026: `:app:assembleDebug`, all 51 tests through
+`:app:testDebugUnitTest` (including three notes tests), and `:app:lintDebug` passed.
 
 ## Sign-up and login
 

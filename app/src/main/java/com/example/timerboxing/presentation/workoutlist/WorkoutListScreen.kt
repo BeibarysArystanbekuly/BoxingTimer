@@ -40,7 +40,8 @@ fun WorkoutListScreen(
     onSimulateError: () -> Unit = {},
     onBrowseExercises: () -> Unit = {},
     onFindGyms: () -> Unit = {},
-    onSignOut: () -> Unit = {}
+    onSignOut: () -> Unit = {},
+    onNotes: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -67,6 +68,7 @@ fun WorkoutListScreen(
             item {
                 TextButton(onClick = onBrowseExercises) { Text("Browse exercises") }
                 TextButton(onClick = onFindGyms) { Text("Find nearby boxing gyms") }
+                TextButton(onClick = onNotes) { Text("Workout notes") }
             }
             item {
                 OutlinedTextField(

@@ -11,9 +11,10 @@ fun WorkoutListRoute(
     onBrowseExercises: () -> Unit = {},
     onFindGyms: () -> Unit = {},
     onSignOut: () -> Unit = {},
+    onNotes: () -> Unit = {},
     model: WorkoutListViewModel = koinViewModel(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
     WorkoutListScreen(state, onWorkoutClick, model::onSearchChange, model::onSortChange,
-        model::onRetry, model::onSimulateError, onBrowseExercises, onFindGyms, onSignOut)
+        model::onRetry, model::onSimulateError, onBrowseExercises, onFindGyms, onSignOut, onNotes)
 }
