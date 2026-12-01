@@ -1,5 +1,14 @@
 # AI usage
 
+## SIS7 step 7 - Analytics
+
+I supplied the analytics step screenshot. Codex added an injected Analytics
+adapter, successful-note creation events containing only a short/long length
+category, and named screen-view events at Compose route boundaries. It disabled
+automatic Activity screen reporting and expanded the notes tests to check event
+timing and the length boundary. DebugView requires a connected device; none was
+available during implementation, so live Analytics delivery is not claimed.
+
 ## SIS7 step 6 - Push notifications
 
 I supplied the FCM step screenshot. Codex added the messaging service, token

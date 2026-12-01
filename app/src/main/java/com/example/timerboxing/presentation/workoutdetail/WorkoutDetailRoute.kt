@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ fun WorkoutDetailRoute(
     onSettings: () -> Unit,
     model: WorkoutDetailViewModel = koinViewModel(),
 ) {
+    TrackScreenView("workout_detail")
     val state by model.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current

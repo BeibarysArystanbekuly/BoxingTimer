@@ -2,6 +2,7 @@ package com.example.timerboxing
 
 import androidx.lifecycle.ViewModelStore
 import com.example.timerboxing.domain.model.Note
+import com.example.timerboxing.domain.analytics.AppAnalytics
 import com.example.timerboxing.domain.repository.NotesRepository
 import com.example.timerboxing.presentation.UiState
 import com.example.timerboxing.presentation.notes.NotesViewModel
@@ -28,6 +29,11 @@ class NotesViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val store = ViewModelStore()
     private val repository = FakeNotesRepository()
+    private val noteEvents = mutableListOf<String>()
+    private val analytics = object : AppAnalytics {
+        override fun noteCreated(length: String) { noteEvents.add(length) }
+        override fun screenViewed(name: String) = Unit
+    }
 
     @Before
     fun setup() { Dispatchers.setMain(dispatcher) }
@@ -38,7 +44,7 @@ class NotesViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun model() = NotesViewModel(repository).also { store.put("notes", it) }
+    private fun model() = NotesViewModel(repository, analytics).also { store.put("notes", it) }
 
     @Test
     fun liveUpdatesReplaceTheListAndRetryRecoversFromListenerFailure() = runTest(dispatcher) {
@@ -71,6 +77,7 @@ class NotesViewModelTest {
         runCurrent()
         assertEquals("  Footwork  ", model.uiState.value.title)
         assertEquals("Write denied", model.uiState.value.actionError)
+        assertTrue(noteEvents.isEmpty())
         assertFalse(model.uiState.value.isSaving)
         repository.writeFailure = null
         val pending = CompletableDeferred<Unit>()
@@ -80,9 +87,11 @@ class NotesViewModelTest {
         runCurrent()
         assertTrue(model.uiState.value.isSaving)
         assertEquals(2, repository.addCalls)
+        assertTrue(noteEvents.isEmpty())
         pending.complete(Unit)
         runCurrent()
         assertEquals("Footwork", repository.notes.value.single().title)
+        assertEquals(listOf("short"), noteEvents)
         assertEquals("", model.uiState.value.title)
         assertNull(model.uiState.value.actionError)
         assertFalse(model.uiState.value.isSaving)
@@ -105,6 +114,25 @@ class NotesViewModelTest {
         model.onDelete("first")
         runCurrent()
         assertEquals(UiState.Success<Note>(emptyList()), model.uiState.value.content)
+    }
+
+    @Test
+    fun noteCreationReportsLengthBoundaryWithoutReportingEditsOrDeletes() = runTest(dispatcher) {
+        val model = model()
+        model.onTitleChange("  " + "a".repeat(50) + "  ")
+        model.onAdd()
+        runCurrent()
+        model.onTitleChange("b".repeat(51))
+        model.onAdd()
+        runCurrent()
+        model.onSetDone("first", true)
+        runCurrent()
+        model.onDelete("first")
+        runCurrent()
+        model.onTitleChange(" ")
+        model.onAdd()
+        runCurrent()
+        assertEquals(listOf("short", "long"), noteEvents)
     }
 
     private class FakeNotesRepository : NotesRepository {

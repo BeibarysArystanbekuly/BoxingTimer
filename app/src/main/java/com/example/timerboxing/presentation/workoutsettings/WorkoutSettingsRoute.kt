@@ -1,6 +1,7 @@
 package com.example.timerboxing.presentation.workoutsettings
 
 import androidx.compose.runtime.Composable
+import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -16,6 +17,7 @@ fun WorkoutSettingsRoute(
     onSaved: (Int) -> Unit,
     model: WorkoutSettingsViewModel = koinViewModel(),
 ) {
+    TrackScreenView("workout_settings")
     val state by model.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnSaved by rememberUpdatedState(onSaved)

@@ -1,6 +1,7 @@
 package com.example.timerboxing.presentation.workoutlist
 
 import androidx.compose.runtime.Composable
+import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import com.example.timerboxing.BoxingApplication
@@ -18,6 +19,7 @@ fun WorkoutListRoute(
     onNotes: () -> Unit = {},
     model: WorkoutListViewModel = koinViewModel(),
 ) {
+    TrackScreenView("workouts")
     val state by model.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permission = rememberNotificationPermissionController(context)

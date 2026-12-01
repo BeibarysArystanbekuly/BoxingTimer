@@ -3,6 +3,7 @@ package com.example.timerboxing.presentation.notes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.model.Note
+import com.example.timerboxing.domain.analytics.AppAnalytics
 import com.example.timerboxing.domain.repository.NotesRepository
 import com.example.timerboxing.presentation.UiState
 import kotlinx.coroutines.CancellationException
@@ -20,7 +21,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
+class NotesViewModel(
+    private val repository: NotesRepository,
+    private val analytics: AppAnalytics,
+) : ViewModel() {
     private val retry = MutableStateFlow(0)
     private val editor = MutableStateFlow(NotesUiState())
     private val content = retry.flatMapLatest {
@@ -49,6 +53,7 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
         mutate {
             repository.add(title)
             editor.update { it.copy(title = "") }
+            analytics.noteCreated(if (title.length > 50) "long" else "short")
         }
     }
 

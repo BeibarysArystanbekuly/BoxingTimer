@@ -129,6 +129,43 @@ so foreground/background FCM delivery and the permission dialog remain untested
 on a device. Unit tests cover signed-out behavior, token refresh, and an account
 change while token retrieval is pending.
 
+## SIS7 step 7: Analytics
+
+`FirebaseAppAnalytics` implements the injected `AppAnalytics` interface using the
+existing Firebase Analytics SDK. No new Gradle dependency is needed.
+
+- After a note is successfully saved, `NotesViewModel` logs `note_created` with
+  `length = "long"` for trimmed titles longer than 50 characters, otherwise
+  `length = "short"`. It does not send the title, note ID, or account details.
+- Failed writes, empty titles, repeated taps while saving, checkbox changes, and
+  deletes do not emit a creation event.
+- `TrackScreenView` uses `LaunchedEffect(Unit)` at the route boundary to log
+  `screen_view` with `screen_name`: `auth`, `workouts`, `notes`, `workout_detail`,
+  `workout_settings`, `exercises`, or `nearby_gyms`. Ordinary recomposition does
+  not repeat it; a screen entering composition again logs a new view.
+- Automatic Activity screen reporting is disabled in the manifest so these
+  manually named Compose screens are not mixed with automatic Activity views.
+
+### DebugView verification
+
+Connect a device or start a Google Play emulator, install the debug build, then
+run `adb shell setprop debug.firebase.analytics.app com.example.timerboxing`.
+Open the app and Firebase Console > Analytics > DebugView for `timer-boxing`.
+Check screen views while navigating, then add a short note and one longer than
+50 characters and inspect the `length` parameter of each `note_created` event.
+Ensure Google Analytics is enabled for the Firebase project. Normal reporting
+is delayed; use DebugView for this check.
+
+Disable debug mode afterward with
+`adb shell setprop debug.firebase.analytics.app .none.`.
+See Firebase's [screen-view documentation](https://firebase.google.com/docs/analytics/screenviews)
+and [DebugView instructions](https://firebase.google.com/docs/analytics/debugview).
+
+No ADB device was connected during implementation, so events have not yet been
+observed in DebugView. JVM tests check creation-event timing, the 50-character
+boundary, failed writes, and duplicate taps; they do not verify server delivery.
+The debug APK build, all 55 JVM tests, and Android lint passed on 1 December 2026.
+
 ## Sign-up and login
 
 In Firebase Console, open Authentication, select Sign-in method, enable the

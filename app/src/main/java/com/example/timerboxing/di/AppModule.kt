@@ -1,6 +1,8 @@
 package com.example.timerboxing.di
 
 import com.example.timerboxing.data.remote.WorkoutStore
+import com.example.timerboxing.data.analytics.FirebaseAppAnalytics
+import com.example.timerboxing.domain.analytics.AppAnalytics
 import com.example.timerboxing.data.repository.ExerciseRepositoryImpl
 import com.example.timerboxing.data.repository.FirebaseAuthRepository
 import com.example.timerboxing.data.repository.NearbyGymsRepositoryImpl
@@ -24,6 +26,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val appModule = module {
+    single<AppAnalytics> { FirebaseAppAnalytics(get()) }
     single { WorkoutStore(androidContext()) }
     single { ApproximateLocationProvider(androidContext()) }
 
@@ -37,7 +40,7 @@ val appModule = module {
     }
 
     viewModel { AuthViewModel(get()) }
-    viewModel { NotesViewModel(get()) }
+    viewModel { NotesViewModel(get(), get()) }
     viewModel { ExerciseListViewModel(get()) }
     viewModel { WorkoutListViewModel(get()) }
     viewModel { WorkoutDetailViewModel(get(), get()) }

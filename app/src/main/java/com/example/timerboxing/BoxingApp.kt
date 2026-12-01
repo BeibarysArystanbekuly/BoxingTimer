@@ -1,6 +1,7 @@
 package com.example.timerboxing
 
 import androidx.compose.runtime.Composable
+import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +25,7 @@ fun BoxingApp(authModel: AuthViewModel = koinViewModel()) {
     val userId by authModel.userId.collectAsStateWithLifecycle()
     val authState by authModel.uiState.collectAsStateWithLifecycle()
     if (userId == null) {
+        TrackScreenView("auth")
         AuthScreen(authState, authModel::submit, authModel::clearError)
     } else {
         key(userId) { AuthenticatedApp(authModel::signOut) }

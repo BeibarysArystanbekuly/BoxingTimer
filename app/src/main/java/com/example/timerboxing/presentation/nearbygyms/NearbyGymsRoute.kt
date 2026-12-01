@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -28,6 +31,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun NearbyGymsRoute(onBack: () -> Unit, model: NearbyGymsViewModel = koinViewModel()) {
+    TrackScreenView("nearby_gyms")
     val context = LocalContext.current
     val application = context.applicationContext
     val activity = remember(context) {
@@ -87,7 +91,7 @@ fun NearbyGymsRoute(onBack: () -> Unit, model: NearbyGymsViewModel = koinViewMod
                 open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", context.packageName, null)))
             } else {
-                preferences.edit().putBoolean("requested", true).apply()
+                preferences.edit { putBoolean("requested", true) }
                 requestInFlight = true
                 launcher.launch(permission)
             }
@@ -95,10 +99,8 @@ fun NearbyGymsRoute(onBack: () -> Unit, model: NearbyGymsViewModel = koinViewMod
         onLocationSettings = { open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
         onOpenGym = { gym ->
             val position = "${gym.location.latitude},${gym.location.longitude}"
-            open(Intent(Intent.ACTION_VIEW, Uri.parse(
-                "https://www.google.com/maps/search/?api=1&query=$position"
-            )))
+            open(Intent(Intent.ACTION_VIEW, "https://www.google.com/maps/search/?api=1&query=$position".toUri()))
         },
-        onAttribution = { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) },
+        onAttribution = { open(Intent(Intent.ACTION_VIEW, "https://www.openstreetmap.org/copyright".toUri())) },
     )
 }
