@@ -5,6 +5,9 @@ import com.example.timerboxing.data.analytics.FirebaseAppAnalytics
 import com.example.timerboxing.domain.analytics.AppAnalytics
 import com.example.timerboxing.data.repository.ExerciseRepositoryImpl
 import com.example.timerboxing.data.repository.FirebaseAuthRepository
+import com.example.timerboxing.data.repository.FirebaseProfileRepository
+import com.example.timerboxing.domain.repository.ProfileRepository
+import com.example.timerboxing.presentation.profile.ProfileViewModel
 import com.example.timerboxing.data.repository.NearbyGymsRepositoryImpl
 import com.example.timerboxing.data.repository.WorkoutRepositoryImpl
 import com.example.timerboxing.data.repository.NotesRepositoryImpl
@@ -31,6 +34,7 @@ val appModule = module {
     single { ApproximateLocationProvider(androidContext()) }
 
     single<AuthRepository> { FirebaseAuthRepository(get()) }
+    single<ProfileRepository> { FirebaseProfileRepository(get(), androidContext()) }
     single<NotesRepository> { NotesRepositoryImpl(get(), get()) }
     single<ExerciseRepository> { ExerciseRepositoryImpl(get()) }
     single<NearbyGymsRepository> { NearbyGymsRepositoryImpl(get()) }
@@ -40,6 +44,7 @@ val appModule = module {
     }
 
     viewModel { AuthViewModel(get()) }
+    viewModel { ProfileViewModel(get()) }
     viewModel { NotesViewModel(get(), get()) }
     viewModel { ExerciseListViewModel(get()) }
     viewModel { WorkoutListViewModel(get()) }

@@ -2,6 +2,36 @@ TimerBoxing
 
 ## Firebase setup
 
+### Profile editing
+
+The Profile tab shows the photo, display name, and email, with settings and sign-out
+below. The pencil-labeled **Edit profile** button opens a separate page for changing
+the name, photo, email, and password. Back returns to the refreshed profile overview.
+Names are saved to Firebase Authentication.
+Photos are resized to at most 512 pixels and saved as JPEG in app-private,
+backup-excluded device storage, separately for each account. They survive app
+restarts and signing out, but do not sync to other devices and are removed when
+the app is uninstalled or its data is cleared. No gallery permission, Firebase
+Storage bucket, or billing upgrade is required for photos.
+Email/password changes reauthenticate with the current password;
+email changes only take effect after opening the verification link sent to the
+new address. Passwords are kept only in the open dialog, never saved in navigation
+state or written to Firestore. Returning to Profile refreshes the account.
+
+Required console setup (not performed by building the app):
+
+1. Enable Authentication > Sign-in method > Email/Password if not already enabled.
+2. Review Authentication > Templates for verification emails. Firebase's default
+   hosted email handler is sufficient; no custom deep link is required.
+
+Live checks: save a name and photo, restart the app, and confirm both persist.
+Sign in to another account and confirm the first account's photo is not shown.
+Try a wrong current password and confirm updates fail. Change email,
+open the link in the new mailbox, and sign in with the new address. Change the
+password and confirm the old password no longer works. Automated tests do not
+verify email delivery or the live Firebase project. No billing settings or
+cloud resources were changed for device-only photos.
+
 The app includes Authentication, Firestore, Cloud Messaging, Analytics, and
 coroutines Play services support for `Task.await()`. The Google Services plugin
 is applied, and `app/google-services.json` matches `com.example.timerboxing`.

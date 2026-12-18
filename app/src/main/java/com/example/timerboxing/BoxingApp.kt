@@ -1,6 +1,22 @@
 package com.example.timerboxing
 
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.navigation.NavHostController
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.timerboxing.presentation.browse.BrowseScreen
+import com.example.timerboxing.presentation.profile.ProfileRoute
+import com.example.timerboxing.presentation.profile.EditProfileRoute
 import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,17 +51,78 @@ fun BoxingApp(authModel: AuthViewModel = koinViewModel()) {
 @Composable
 private fun AuthenticatedApp(onSignOut: () -> Unit) {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = "workouts") {
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (mainTabs.any { it.route == currentRoute }) {
+                NavigationBar {
+                    mainTabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = currentRoute == tab.route,
+                            onClick = {
+                                navController.navigate(tab.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                            label = { Text(tab.label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        AuthenticatedNavHost(
+            navController = navController,
+            onSignOut = onSignOut,
+            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+        )
+    }
+}
+
+private data class MainTab(val route: String, val label: String, val icon: Int)
+
+private val mainTabs = listOf(
+    MainTab("workouts", "Workouts", R.drawable.ic_workouts),
+    MainTab("browse", "Browse", R.drawable.ic_browse),
+    MainTab("profile", "Profile", R.drawable.ic_profile),
+)
+
+@Composable
+private fun AuthenticatedNavHost(
+    navController: NavHostController,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NavHost(navController = navController, startDestination = "workouts", modifier = modifier) {
         composable("workouts") {
             WorkoutListRoute(onWorkoutClick = { workoutId ->
                 navController.navigate("workout/$workoutId") { launchSingleTop = true }
-            }, onBrowseExercises = {
-                navController.navigate("exercises") { launchSingleTop = true }
-            }, onFindGyms = {
-                navController.navigate("gyms") { launchSingleTop = true }
             }, onNotes = {
                 navController.navigate("notes") { launchSingleTop = true }
-            }, onSignOut = onSignOut)
+            })
+        }
+        composable("browse") {
+            TrackScreenView("browse")
+            BrowseScreen(
+                onExercises = { navController.navigate("exercises") { launchSingleTop = true } },
+                onNearbyGyms = { navController.navigate("gyms") { launchSingleTop = true } },
+            )
+        }
+        composable("profile") {
+            ProfileRoute(
+                onEditProfile = { navController.navigate("profile/edit") { launchSingleTop = true } },
+                onSignOut = onSignOut,
+            )
+        }
+        composable("profile/edit") {
+            EditProfileRoute(onBack = { navController.popBackStack() })
         }
         composable("notes") {
             NotesRoute(onBack = { navController.popBackStack() })

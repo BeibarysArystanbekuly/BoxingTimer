@@ -42,7 +42,7 @@ fun ExerciseListScreen(
                 title = { Text("Exercises") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back to workouts")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back to Browse")
                     }
                 }
             )
