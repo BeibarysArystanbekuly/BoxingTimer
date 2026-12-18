@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import androidx.core.net.toUri
 import android.util.AtomicFile
 import com.example.timerboxing.domain.repository.ProfileRepository
 import com.example.timerboxing.domain.repository.UserProfile
@@ -46,7 +47,7 @@ class FirebaseProfileRepository(
 
     override suspend fun savePhoto(uri: String): ByteArray {
         val account = user()
-        val bytes = preparePhoto(Uri.parse(uri))
+        val bytes = preparePhoto(uri.toUri())
         withContext(Dispatchers.IO) {
             val file = photoFile(account.uid)
             val output = file.startWrite()

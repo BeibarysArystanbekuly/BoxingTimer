@@ -18,7 +18,34 @@ data class ProfileUiState(
     val error: String? = null,
     val message: String? = null,
     val completedChanges: Int = 0,
-)
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as ProfileUiState
+
+        if (profile != other.profile) return false
+        if (photo != null) {
+            if (other.photo == null) return false
+            if (!photo.contentEquals(other.photo)) return false
+        } else if (other.photo != null) return false
+        if (isBusy != other.isBusy) return false
+        if (error != other.error) return false
+        if (message != other.message) return false
+        return completedChanges == other.completedChanges
+    }
+
+    override fun hashCode(): Int {
+        var result = profile.hashCode()
+        result = (31 * result) + (photo?.contentHashCode() ?: 0)
+        result = (31 * result) + isBusy.hashCode()
+        result = (31 * result) + (error?.hashCode() ?: 0)
+        result = (31 * result) + (message?.hashCode() ?: 0)
+        result = (31 * result) + completedChanges
+        return result
+    }
+}
 
 class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(ProfileUiState(profile = repository.currentProfile))
