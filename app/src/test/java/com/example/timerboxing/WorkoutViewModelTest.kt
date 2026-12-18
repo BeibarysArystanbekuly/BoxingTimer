@@ -29,12 +29,12 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutViewModelTest {
@@ -174,19 +174,19 @@ class WorkoutViewModelTest {
         val settings = retain(WorkoutSettingsViewModel(repository, SavedStateHandle(mapOf("workoutId" to 1))))
         advanceUntilIdle()
         model.onStart()
-        advanceTimeBy(1000L)
+        advanceTimeBy(1000.milliseconds)
         settings.onFieldChange(WorkoutSetting.WORK, "00:10")
         settings.onSave()
-        advanceTimeBy(500L)
+        advanceTimeBy(500.milliseconds)
         runCurrent()
         assertEquals(10, repository.workouts.value.first().workSeconds)
         assertEquals(3, model.uiState.value.workout?.workSeconds)
-        advanceTimeBy(1500L)
+        advanceTimeBy(1500.milliseconds)
         runCurrent()
         assertEquals(WorkoutPhase.REST, model.uiState.value.phase)
         model.onPause()
         model.onStart()
-        advanceTimeBy(2000L)
+        advanceTimeBy(2000.milliseconds)
         runCurrent()
         assertEquals(WorkoutPhase.WORK, model.uiState.value.phase)
         assertEquals(2, model.uiState.value.currentRound)
@@ -205,7 +205,7 @@ class WorkoutViewModelTest {
         val model = detail(repository)
         advanceUntilIdle()
         model.onStart()
-        advanceTimeBy(1250L)
+        advanceTimeBy(1250.milliseconds)
         model.onPause()
         repository.save(workout.copy(workSeconds = 10))
         runCurrent()
@@ -213,7 +213,7 @@ class WorkoutViewModelTest {
         assertEquals(2, model.uiState.value.remainingSeconds)
         assertFalse(model.uiState.value.isRunning)
         model.onStart()
-        advanceTimeBy(6850L)
+        advanceTimeBy(6850.milliseconds)
         runCurrent()
         assertEquals(WorkoutPhase.FINISHED, model.uiState.value.phase)
         model.onStart()
@@ -227,16 +227,16 @@ class WorkoutViewModelTest {
         val model = detail()
         advanceUntilIdle()
         model.onStart()
-        advanceTimeBy(1250L)
+        advanceTimeBy(1250.milliseconds)
         model.onPause()
         val paused = model.uiState.value
-        advanceTimeBy(10000L)
+        advanceTimeBy(10000.milliseconds)
         assertEquals(paused, model.uiState.value)
         model.onNext()
         assertEquals(WorkoutPhase.REST, model.uiState.value.phase)
         assertEquals(2, model.uiState.value.remainingSeconds)
         model.onStart()
-        advanceTimeBy(5000L)
+        advanceTimeBy(5000.milliseconds)
         runCurrent()
         assertEquals(WorkoutPhase.FINISHED, model.uiState.value.phase)
         assertFalse(model.uiState.value.isRunning)
@@ -264,18 +264,18 @@ class WorkoutViewModelTest {
         runCurrent()
         model.onStart()
         runCurrent()
-        advanceTimeBy(1000L)
+        advanceTimeBy(1000.milliseconds)
         observer.onStateChanged(owner, Lifecycle.Event.ON_STOP)
         subscription.cancel()
         runCurrent()
         assertTrue(model.uiState.value.isRunning)
-        advanceTimeBy(500L)
+        advanceTimeBy(500.milliseconds)
         subscription = backgroundScope.launch {
             model.signals.collect { if (it != null && model.consumeSignal(it)) signalCount++ }
         }
         runCurrent()
         model.onStart()
-        advanceTimeBy(1500L)
+        advanceTimeBy(1500.milliseconds)
         runCurrent()
         assertEquals(WorkoutPhase.REST, model.uiState.value.phase)
         assertEquals(2, signalCount)
@@ -283,7 +283,7 @@ class WorkoutViewModelTest {
         observer.onStateChanged(owner, Lifecycle.Event.ON_STOP)
         val paused = model.uiState.value
         assertFalse(paused.isRunning)
-        advanceTimeBy(10000L)
+        advanceTimeBy(10000.milliseconds)
         observer.onStateChanged(owner, Lifecycle.Event.ON_START)
         observer.onStateChanged(owner, Lifecycle.Event.ON_RESUME)
         assertEquals(paused, model.uiState.value)
@@ -295,7 +295,7 @@ class WorkoutViewModelTest {
         val model = detail()
         advanceUntilIdle()
         model.onStart()
-        advanceTimeBy(200L)
+        advanceTimeBy(200.milliseconds)
         var signalCount = 0
         var subscription = backgroundScope.launch {
             model.signals.collect { if (it != null && model.consumeSignal(it)) signalCount++ }
@@ -304,7 +304,7 @@ class WorkoutViewModelTest {
         assertEquals(1, signalCount)
         subscription.cancel()
         runCurrent()
-        advanceTimeBy(3000L)
+        advanceTimeBy(3000.milliseconds)
         runCurrent()
         subscription = backgroundScope.launch {
             model.signals.collect { if (it != null && model.consumeSignal(it)) signalCount++ }
@@ -326,7 +326,7 @@ class WorkoutViewModelTest {
         val model = detail()
         advanceUntilIdle()
         model.onStart()
-        advanceTimeBy(1600L)
+        advanceTimeBy(1600.milliseconds)
         var signalCount = 0
         val subscription = backgroundScope.launch {
             model.signals.collect { if (it != null && model.consumeSignal(it)) signalCount++ }
@@ -335,7 +335,7 @@ class WorkoutViewModelTest {
         assertEquals(0, signalCount)
         subscription.cancel()
         runCurrent()
-        advanceTimeBy(1500L)
+        advanceTimeBy(1500.milliseconds)
         runCurrent()
         model.onPause()
         backgroundScope.launch {
@@ -357,7 +357,7 @@ class WorkoutViewModelTest {
         model.onStart()
         runCurrent()
         now = 20000L
-        advanceTimeBy(100L)
+        advanceTimeBy(100.milliseconds)
         runCurrent()
         var signalCount = 0
         backgroundScope.launch {
@@ -382,7 +382,7 @@ class WorkoutViewModelTest {
         model.onStart()
         runCurrent()
         assertEquals(1, signalCount)
-        advanceTimeBy(3000L)
+        advanceTimeBy(3000.milliseconds)
         runCurrent()
         assertEquals(2, signalCount)
         model.onPause()
@@ -393,9 +393,9 @@ class WorkoutViewModelTest {
         val model = detail()
         advanceUntilIdle()
         model.onStart()
-        advanceTimeBy(1000L)
+        advanceTimeBy(1000.milliseconds)
         model.onRetry()
-        advanceTimeBy(500L)
+        advanceTimeBy(500.milliseconds)
         runCurrent()
         assertEquals(2, model.uiState.value.remainingSeconds)
         assertTrue(model.uiState.value.isRunning)
