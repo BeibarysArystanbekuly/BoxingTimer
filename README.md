@@ -1,6 +1,23 @@
 TimerBoxing
 
+The app always uses the dark theme, regardless of the device appearance setting.
+
+Use the purple **+** button above the Workouts navigation bar to create a named
+workout. New workouts start with four 3-minute rounds, 1-minute rests between
+rounds, and no preparation time (15 minutes total). Custom workouts and their
+settings are saved locally and remain available after restarting the app.
+
 ## Firebase setup
+
+### Exercise library
+
+Browse > Exercises uses wger's `exerciseinfo/` endpoint for English exercise names,
+instructions, muscle and equipment names, demonstration images, and technique notes.
+Tap a card to open its guide; Back returns to the list. Entries without an English
+name are omitted. Images and notes depend on contributor coverage, with explicit
+empty and image-error states. Source and license links appear in each guide.
+The exercise catalog does not supply workout-specific sets, reps, duration, or rest;
+the guide explains that these must come from the user's workout plan.
 
 ### Profile editing
 
@@ -244,6 +261,9 @@ and repeats the request. Enable device Location and an internet connection first
 
 `NearbyGymsViewModelTest` checks failure/retry recovery, cancellation on permission
 loss.
+`NearbyGymsRepositoryTest` checks HTTP and invalid-response fallback, incomplete
+results, empty results, coordinates, safe errors, and cancellation using simulated
+HTTP responses through Retrofit.
 
 ## MVVM architecture
 
@@ -261,9 +281,6 @@ All UiState properties use `val`; Android effects and navigation stay outside Sc
 | UiState | Fields |
 | --- | --- |
 | WorkoutListUiState | content: UiState<Workout>, searchQuery, sortOrder |
-`NearbyGymsRepositoryTest` checks HTTP and invalid-response fallback, incomplete
-results, empty results, coordinates, safe errors, and cancellation using simulated
-HTTP responses through Retrofit.
 | UiState<Exercise> | Loading, Success(items), Error(message) |
 | WorkoutDetailUiState | workout, phase, currentRound, remainingSeconds, isRunning, isLoading, error |
 | WorkoutSettingsUiState | draft, isLoading, isSaving, validationErrors, error |
@@ -421,6 +438,12 @@ background or settings stays paused until Resume. Activity recreation retains th
 navigation entry's ViewModel; process-death restoration of a running session or
 unsaved draft is not promised. Persisted workout settings survive process death.
 
+Next is available while running or paused. It advances preparation to work, work
+to rest, or rest to the next round, and immediately runs the new phase. With zero
+rest it goes straight to the next round; skipping the final round finishes the
+workout. Manual and automatic transitions share a single beep for round start and
+a double beep for round end (including workout completion).
+
 Sound is separate from UiState: `SharedFlow<WorkoutSoundEvent?>` retains at most
 one pending command with an ID and monotonic timestamp. With no subscriber, the
 latest command remains available for up to 1.5 seconds, allowing a short rotation
@@ -525,4 +548,3 @@ Click the Run button in Android Studio.
 The application will build and launch on the selected device.
             gradle-wrapper.jar
             gradle-wrapper.properties
-            

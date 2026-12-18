@@ -8,5 +8,9 @@ enum class WorkoutSortOrder { DEFAULT, NAME, TIME }
 data class WorkoutListUiState(
     val content: UiState<Workout> = UiState.Loading,
     val searchQuery: String = "",
-    val sortOrder: WorkoutSortOrder = WorkoutSortOrder.DEFAULT
+    val sortOrder: WorkoutSortOrder = WorkoutSortOrder.DEFAULT,
+    val isCreateDialogOpen: Boolean = false,
+    val newWorkoutName: String = "",
+    val isCreating: Boolean = false,
+    val createError: String? = null,
 )

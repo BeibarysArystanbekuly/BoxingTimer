@@ -36,13 +36,7 @@ private fun validateDraft(draft: WorkoutSettingsDraft): Map<WorkoutSetting, Stri
     val workLimit = (parseDuration(draft.fields.first { it.setting == WorkoutSetting.WORK }.value) ?: 1).coerceIn(1, 3600)
     return buildMap {
         draft.fields.forEach { field ->
-            val range = when (field.setting) {
-                WorkoutSetting.ROUNDS -> 1..99
-                WorkoutSetting.WORK -> 1..3600
-                WorkoutSetting.REST -> 0..3600
-                WorkoutSetting.PREPARE -> 0..300
-                WorkoutSetting.WARNING, WorkoutSetting.PERIODIC -> 0..workLimit
-            }
+            val range = settingRange(field.setting, workLimit)
             val valid = if (field.isDuration) validDuration(field.value, range)
                 else field.value.toIntOrNull()?.let { it in range } == true
             if (!valid) {

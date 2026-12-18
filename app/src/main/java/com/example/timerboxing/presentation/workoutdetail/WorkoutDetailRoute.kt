@@ -57,7 +57,7 @@ fun WorkoutDetailRoute(
     LaunchedEffect(model, lifecycleOwner, playSignal) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             model.signals.collect { event ->
-                if (event != null && model.consumeSignal(event)) playSignal()
+                if (event != null && model.consumeSignal(event)) playSignal(event.sound)
             }
         }
     }

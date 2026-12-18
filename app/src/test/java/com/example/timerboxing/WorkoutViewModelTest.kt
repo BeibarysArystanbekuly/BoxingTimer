@@ -6,6 +6,7 @@ import com.example.timerboxing.domain.repository.WorkoutRepository
 import com.example.timerboxing.presentation.UiState
 import com.example.timerboxing.presentation.workoutdetail.WorkoutDetailViewModel
 import com.example.timerboxing.presentation.workoutdetail.WorkoutPhase
+import com.example.timerboxing.presentation.workoutdetail.WorkoutSound
 import com.example.timerboxing.presentation.workoutdetail.platform.WorkoutLifecycleObserver
 import com.example.timerboxing.presentation.workoutlist.WorkoutListViewModel
 import com.example.timerboxing.presentation.workoutlist.WorkoutSortOrder
@@ -65,6 +66,49 @@ class WorkoutViewModelTest {
         retain(WorkoutDetailViewModel(repository, SavedStateHandle(mapOf("workoutId" to 1))) {
             dispatcher.scheduler.currentTime
         })
+
+    @Test
+    fun createWorkoutPersistsDefaultsAndIgnoresRepeatedSubmit() = runTest(dispatcher) {
+        val saved = mutableListOf<Workout>()
+        val repository = repository { saved.add(it) }
+        val model = retain(WorkoutListViewModel(repository))
+        advanceUntilIdle()
+        model.onSearchChange("missing")
+        model.onOpenCreate()
+        model.onNewWorkoutNameChange("  My workout  ")
+        model.onCreateWorkout()
+        model.onCreateWorkout()
+        assertTrue(model.uiState.value.isCreating)
+        advanceUntilIdle()
+        val created = saved.single()
+        assertEquals("My workout", created.name)
+        assertEquals(4, created.rounds)
+        assertEquals(180, created.workSeconds)
+        assertEquals(60, created.restSeconds)
+        assertEquals(900, created.totalSeconds)
+        assertEquals(3, repository.workouts.value.size)
+        assertFalse(model.uiState.value.isCreateDialogOpen)
+        assertFalse(model.uiState.value.isCreating)
+        assertTrue((model.uiState.value.content as UiState.Success<Workout>).items.contains(created))
+    }
+
+    @Test
+    fun createWorkoutRejectsBlankNameAndRetainsDraftAfterSaveFailure() = runTest(dispatcher) {
+        val model = retain(WorkoutListViewModel(repository { error("Save failed") }))
+        advanceUntilIdle()
+        model.onOpenCreate()
+        model.onNewWorkoutNameChange("  ")
+        model.onCreateWorkout()
+        assertFalse(model.uiState.value.isCreating)
+        assertEquals("Enter a workout name.", model.uiState.value.createError)
+        model.onNewWorkoutNameChange("My workout")
+        model.onCreateWorkout()
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.isCreateDialogOpen)
+        assertFalse(model.uiState.value.isCreating)
+        assertEquals("My workout", model.uiState.value.newWorkoutName)
+        assertTrue(model.uiState.value.createError != null)
+    }
 
     @Test
     fun timeSortUsesTotalDurationAndDefaultRestoresOriginalOrder() = runTest(dispatcher) {
@@ -223,6 +267,91 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun nextFromRunningOrPausedStartsEachPhaseAndSignalsOnce() = runTest(dispatcher) {
+        for (pauseBeforeSkip in listOf(false, true)) {
+            val model = detail()
+            advanceUntilIdle()
+            val sounds = mutableListOf<WorkoutSound>()
+            val subscription = backgroundScope.launch {
+                model.signals.collect { event ->
+                    if (event != null && model.consumeSignal(event)) sounds.add(event.sound)
+                }
+            }
+            runCurrent()
+            model.onStart()
+            runCurrent()
+            advanceTimeBy(1200.milliseconds)
+            if (pauseBeforeSkip) model.onPause()
+            model.onNext()
+            runCurrent()
+            assertEquals(WorkoutPhase.REST, model.uiState.value.phase)
+            assertEquals(2, model.uiState.value.remainingSeconds)
+            assertTrue(model.uiState.value.isRunning)
+            advanceTimeBy(1000.milliseconds)
+            runCurrent()
+            assertEquals(1, model.uiState.value.remainingSeconds)
+
+            if (pauseBeforeSkip) model.onPause()
+            model.onNext()
+            runCurrent()
+            assertEquals(WorkoutPhase.WORK, model.uiState.value.phase)
+            assertEquals(2, model.uiState.value.currentRound)
+            assertEquals(3, model.uiState.value.remainingSeconds)
+            assertTrue(model.uiState.value.isRunning)
+
+            if (pauseBeforeSkip) model.onPause()
+            model.onNext()
+            runCurrent()
+            assertEquals(WorkoutPhase.FINISHED, model.uiState.value.phase)
+            assertFalse(model.uiState.value.isRunning)
+            model.onNext()
+            runCurrent()
+            assertEquals(listOf(WorkoutSound.ROUND_START, WorkoutSound.ROUND_END,
+                WorkoutSound.ROUND_START, WorkoutSound.ROUND_END), sounds)
+            subscription.cancel()
+        }
+    }
+
+    @Test
+    fun nextSkipsPreparationAndZeroRestWithRoundStartSound() = runTest(dispatcher) {
+        val prepared = workout.copy(prepareSeconds = 5, restSeconds = 0)
+        val repository = WorkoutRepositoryImpl({ listOf(prepared) }, {}, 0L, dispatcher)
+        val model = detail(repository)
+        advanceUntilIdle()
+        model.onStart()
+        model.onPause()
+        model.onNext()
+        assertEquals(WorkoutPhase.WORK, model.uiState.value.phase)
+        assertEquals(1, model.uiState.value.currentRound)
+        assertEquals(WorkoutSound.ROUND_START, model.signals.replayCache.last()?.sound)
+        assertTrue(model.uiState.value.isRunning)
+        model.onNext()
+        assertEquals(WorkoutPhase.WORK, model.uiState.value.phase)
+        assertEquals(2, model.uiState.value.currentRound)
+        assertEquals(WorkoutSound.ROUND_START, model.signals.replayCache.last()?.sound)
+        model.onStop()
+    }
+
+    @Test
+    fun automaticTransitionsUseMatchingRoundSounds() = runTest(dispatcher) {
+        val model = detail()
+        advanceUntilIdle()
+        val sounds = mutableListOf<WorkoutSound>()
+        backgroundScope.launch {
+            model.signals.collect { event ->
+                if (event != null && model.consumeSignal(event)) sounds.add(event.sound)
+            }
+        }
+        runCurrent()
+        model.onStart()
+        advanceTimeBy(8000.milliseconds)
+        runCurrent()
+        assertEquals(listOf(WorkoutSound.ROUND_START, WorkoutSound.ROUND_END,
+            WorkoutSound.ROUND_START, WorkoutSound.ROUND_END), sounds)
+        assertEquals(WorkoutPhase.FINISHED, model.uiState.value.phase)
+    }
+
+    @Test
     fun timerPausesSkipsResumesFinishesAndRestarts() = runTest(dispatcher) {
         val model = detail()
         advanceUntilIdle()
@@ -235,7 +364,7 @@ class WorkoutViewModelTest {
         model.onNext()
         assertEquals(WorkoutPhase.REST, model.uiState.value.phase)
         assertEquals(2, model.uiState.value.remainingSeconds)
-        model.onStart()
+        assertTrue(model.uiState.value.isRunning)
         advanceTimeBy(5000.milliseconds)
         runCurrent()
         assertEquals(WorkoutPhase.FINISHED, model.uiState.value.phase)

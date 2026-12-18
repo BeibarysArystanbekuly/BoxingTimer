@@ -1,15 +1,19 @@
 package com.example.timerboxing.presentation.workoutlist
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
@@ -28,10 +32,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
 import com.example.timerboxing.R
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.timerboxing.BuildConfig
 import com.example.timerboxing.data.remote.workoutPresets
 import com.example.timerboxing.presentation.UiState
 import com.example.timerboxing.presentation.workoutlist.components.WorkoutCard
@@ -46,29 +54,34 @@ fun WorkoutListScreen(
     onSearchChange: (String) -> Unit = {},
     onSortChange: (WorkoutSortOrder) -> Unit = {},
     onRetry: () -> Unit = {},
-    onSimulateError: () -> Unit = {},
+    onOpenCreate: () -> Unit = {},
+    onDismissCreate: () -> Unit = {},
+    onNewWorkoutNameChange: (String) -> Unit = {},
+    onCreateWorkout: () -> Unit = {},
 ) {
     var sortMenuExpanded by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(title = { Text("Workouts") })
-        }
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onOpenCreate,
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+                modifier = Modifier.semantics { contentDescription = "Create workout" },
+            ) {
+                Text("+", fontSize = 32.sp)
+            }
+        },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(Spacing.large),
+            contentPadding = PaddingValues(start = Spacing.large, top = Spacing.large,
+                end = Spacing.large, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(Spacing.large)
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    Text("Your workouts", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        "Round-based training for your next session",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
             item {
                 OutlinedTextField(
                     value = uiState.searchQuery,
@@ -123,17 +136,41 @@ fun WorkoutListScreen(
                     }
                 }
             }
-            if (BuildConfig.DEBUG) {
-                item { TextButton(onClick = onSimulateError) { Text("Simulate loading error") } }
-            }
-            item {
-                Text(
-                    "Total time includes preparation and rest between rounds, with no rest after the final round.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
+    }
+    if (uiState.isCreateDialogOpen) {
+        AlertDialog(
+            onDismissRequest = onDismissCreate,
+            title = { Text("Profile name") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    OutlinedTextField(
+                        value = uiState.newWorkoutName,
+                        onValueChange = onNewWorkoutNameChange,
+                        label = { Text("Input new profile name") },
+                        singleLine = true,
+                        enabled = !uiState.isCreating,
+                        isError = uiState.createError != null,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    uiState.createError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Button(
+                        onClick = onCreateWorkout,
+                        enabled = !uiState.isCreating && uiState.newWorkoutName.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondary,
+                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                        ),
+                    ) {
+                        Text(if (uiState.isCreating) "Creating…" else "Create!")
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -146,7 +183,7 @@ fun WorkoutListPreview() {
 @Preview(showBackground = true)
 @Composable
 fun WorkoutListDarkPreview() {
-    TImerBoxingTheme(darkTheme = true, dynamicColor = false) { WorkoutListScreen(WorkoutListUiState(content = UiState.Success(workoutPresets))) }
+    TImerBoxingTheme(dynamicColor = false) { WorkoutListScreen(WorkoutListUiState(content = UiState.Success(workoutPresets))) }
 }
 
 @Preview(showBackground = true)

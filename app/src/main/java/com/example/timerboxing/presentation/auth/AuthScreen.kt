@@ -1,6 +1,12 @@
 package com.example.timerboxing.presentation.auth
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.timerboxing.R
+import com.example.timerboxing.presentation.components.IconBadge
+import com.example.timerboxing.presentation.components.SectionCard
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,55 +49,64 @@ fun AuthScreen(
                 .verticalScroll(rememberScrollState()).padding(Spacing.large),
             verticalArrangement = Arrangement.spacedBy(Spacing.large)
         ) {
-            Text("Timer Boxing", style = MaterialTheme.typography.headlineLarge)
-            Text(if (isSignUp) "Create your account" else "Welcome back", style = MaterialTheme.typography.headlineSmall)
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it; onClearError() },
-                label = { Text("Email") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                singleLine = true,
-                enabled = !state.isLoading,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it; onClearError() },
-                label = { Text("Password") },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true,
-                enabled = !state.isLoading,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (isSignUp) {
+            SectionCard {
+                IconBadge(R.drawable.ic_workouts)
+                Text("Timer Boxing", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                Text(if (isSignUp) "Create your account" else "Welcome back",
+                    style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SectionCard {
                 OutlinedTextField(
-                    value = confirmation,
-                    onValueChange = { confirmation = it; onClearError() },
-                    label = { Text("Confirm password") },
+                    value = email,
+                    onValueChange = { email = it; onClearError() },
+                    label = { Text("Email") },
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    singleLine = true,
+                    enabled = !state.isLoading,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it; onClearError() },
+                    label = { Text("Password") },
+                    shape = RoundedCornerShape(12.dp),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     enabled = !state.isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (isSignUp) {
+                    OutlinedTextField(
+                        value = confirmation,
+                        onValueChange = { confirmation = it; onClearError() },
+                        label = { Text("Confirm password") },
+                        shape = RoundedCornerShape(12.dp),
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        enabled = !state.isLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (state.isLoading) CircularProgressIndicator()
+                Button(
+                    onClick = { onSubmit(email, password, confirmation, isSignUp) },
+                    enabled = !state.isLoading,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (isSignUp) "Sign up" else "Log in") }
+                TextButton(
+                    onClick = {
+                        isSignUp = !isSignUp
+                        password = ""
+                        confirmation = ""
+                        onClearError()
+                    },
+                    enabled = !state.isLoading
+                ) { Text(if (isSignUp) "Already have an account? Log in" else "New here? Sign up") }
             }
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (state.isLoading) CircularProgressIndicator()
-            Button(
-                onClick = { onSubmit(email, password, confirmation, isSignUp) },
-                enabled = !state.isLoading,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(if (isSignUp) "Sign up" else "Log in") }
-            TextButton(
-                onClick = {
-                    isSignUp = !isSignUp
-                    password = ""
-                    confirmation = ""
-                    onClearError()
-                },
-                enabled = !state.isLoading
-            ) { Text(if (isSignUp) "Already have an account? Log in" else "New here? Sign up") }
         }
     }
 }

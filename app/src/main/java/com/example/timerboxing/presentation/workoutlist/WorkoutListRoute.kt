@@ -19,6 +19,9 @@ fun WorkoutListRoute(
         onSearchChange = model::onSearchChange,
         onSortChange = model::onSortChange,
         onRetry = model::onRetry,
-        onSimulateError = model::onSimulateError,
+        onOpenCreate = model::onOpenCreate,
+        onDismissCreate = model::onDismissCreate,
+        onNewWorkoutNameChange = model::onNewWorkoutNameChange,
+        onCreateWorkout = model::onCreateWorkout,
     )
 }

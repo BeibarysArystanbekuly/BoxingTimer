@@ -3,6 +3,7 @@ package com.example.timerboxing.data.repository
 import com.example.timerboxing.data.remote.ExerciseApi
 import com.example.timerboxing.data.remote.ExerciseDto
 import com.example.timerboxing.domain.model.Exercise
+import com.example.timerboxing.domain.model.ExerciseImage
 import com.example.timerboxing.domain.repository.ExerciseRepository
 
 class ExerciseRepositoryImpl(private val api: ExerciseApi) : ExerciseRepository {
@@ -14,17 +15,32 @@ class ExerciseRepositoryImpl(private val api: ExerciseApi) : ExerciseRepository 
             check(page.results.isNotEmpty() || page.next == null) {
                 "The exercise API returned an empty page with more results remaining."
             }
-            exercises.addAll(page.results.map { it.toModel() })
+            exercises.addAll(page.results.mapNotNull { it.toModel() })
             offset += page.results.size
         } while (page.next != null)
         return exercises.distinctBy { it.id }
     }
 }
 
-private fun ExerciseDto.toModel() = Exercise(
-    id = id,
-    uuid = uuid,
-    categoryId = category,
-    muscleIds = muscles.toList(),
-    equipmentIds = equipment.toList()
-)
+private fun ExerciseDto.toModel(): Exercise? {
+    val translation = translations.firstOrNull { it.language == 2 && it.name.isNotBlank() }
+        ?: return null
+    return Exercise(
+        id = id,
+        uuid = uuid,
+        categoryId = category.id,
+        muscleIds = muscles.map { it.id },
+        equipmentIds = equipment.map { it.id },
+        name = translation.name.trim(),
+        description = translation.description,
+        category = category.name,
+        muscles = muscles.map { it.name },
+        equipment = equipment.map { it.name },
+        images = images.sortedByDescending { it.is_main }.filter { it.image.startsWith("https://") }
+            .map { ExerciseImage(it.image, it.license_author, it.license) },
+        recommendations = translation.notes.map { it.comment }.filter { it.isNotBlank() },
+        author = translation.license_author,
+        licenseName = license?.full_name.orEmpty(),
+        licenseUrl = license?.url.orEmpty()
+    )
+}

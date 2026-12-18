@@ -4,7 +4,7 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 
 interface ExerciseApi {
-    @GET("exercise/")
+    @GET("exerciseinfo/")
     suspend fun getExercises(
         @Query("limit") limit: Int = 20,
         @Query("offset") offset: Int = 0

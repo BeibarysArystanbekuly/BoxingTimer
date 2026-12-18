@@ -44,7 +44,11 @@ class WorkoutRepositoryImpl(
         delay(delayMillis)
         mutex.withLock {
             withContext(ioDispatcher) { saveWorkout(workout) }
-            _workouts.value = _workouts.value.map { if (it.id == workout.id) workout else it }
+            _workouts.value = if (_workouts.value.any { it.id == workout.id }) {
+                _workouts.value.map { if (it.id == workout.id) workout else it }
+            } else {
+                _workouts.value + workout
+            }
         }
     }
 }

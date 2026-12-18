@@ -41,6 +41,7 @@ android {
 }
 
 dependencies {
+    implementation("io.coil-kt:coil-compose:2.7.0")
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)

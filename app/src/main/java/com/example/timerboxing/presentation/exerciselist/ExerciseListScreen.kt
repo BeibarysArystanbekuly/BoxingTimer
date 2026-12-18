@@ -1,16 +1,19 @@
 package com.example.timerboxing.presentation.exerciselist
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.font.FontWeight
+import com.example.timerboxing.presentation.components.SectionCard
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -34,7 +37,9 @@ import com.example.timerboxing.ui.theme.Spacing
 fun ExerciseListScreen(
     state: UiState<Exercise>,
     onRetry: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onExerciseClick: (Exercise) -> Unit = {},
+    listState: LazyListState = rememberLazyListState()
 ) {
     Scaffold(
         topBar = {
@@ -59,21 +64,13 @@ fun ExerciseListScreen(
                         Text("No exercises available.", modifier = Modifier.padding(Spacing.large))
                     } else {
                         LazyColumn(
+                            state = listState,
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(Spacing.large),
                             verticalArrangement = Arrangement.spacedBy(Spacing.medium)
                         ) {
                             items(state.items, key = { it.id }) { exercise ->
-                                Card(modifier = Modifier.fillMaxWidth()) {
-                                    Column(
-                                        modifier = Modifier.padding(Spacing.large),
-                                        verticalArrangement = Arrangement.spacedBy(Spacing.small)
-                                    ) {
-                                        Text("Exercise #${exercise.id}", style = MaterialTheme.typography.titleMedium)
-                                        Text("Muscle groups: ${exercise.muscleIds.size}")
-                                        Text("Equipment types: ${exercise.equipmentIds.size}")
-                                    }
-                                }
+                                ExerciseCard(exercise) { onExerciseClick(exercise) }
                             }
                         }
                     }
@@ -90,5 +87,18 @@ fun ExerciseListScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ExerciseCard(exercise: Exercise, onClick: () -> Unit) {
+    SectionCard(modifier = Modifier.clickable(onClickLabel = "View exercise", onClick = onClick)) {
+        Text(exercise.name, style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold)
+        Text(exercise.category, color = MaterialTheme.colorScheme.primary)
+        Text(exercise.equipment.joinToString().ifBlank { "Equipment not specified" },
+            style = MaterialTheme.typography.bodyMedium)
+        Text("View instructions and tips", style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary)
     }
 }

@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.repository.WorkoutRepository
+import com.example.timerboxing.domain.model.Workout
 import com.example.timerboxing.presentation.UiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -35,6 +36,45 @@ class WorkoutListViewModel(private val repository: WorkoutRepository) : ViewMode
     }
 
     fun onRetry() = load(false)
+
+    fun onOpenCreate() {
+        _uiState.update { it.copy(isCreateDialogOpen = true, newWorkoutName = "", createError = null) }
+    }
+
+    fun onDismissCreate() {
+        if (!_uiState.value.isCreating) {
+            _uiState.update { it.copy(isCreateDialogOpen = false) }
+        }
+    }
+
+    fun onNewWorkoutNameChange(name: String) {
+        _uiState.update { it.copy(newWorkoutName = name, createError = null) }
+    }
+
+    fun onCreateWorkout() {
+        val state = _uiState.value
+        if (state.isCreating) return
+        val name = state.newWorkoutName.trim()
+        if (name.isEmpty()) {
+            _uiState.update { it.copy(createError = "Enter a workout name.") }
+            return
+        }
+        _uiState.update { it.copy(isCreating = true, createError = null) }
+        viewModelScope.launch {
+            try {
+                val workouts = repository.getItems()
+                val id = (workouts.maxOfOrNull { it.id } ?: 0) + 1
+                repository.save(Workout(id, name, "Custom", 4, 180, 60))
+                _uiState.update { it.copy(isCreating = false, isCreateDialogOpen = false, searchQuery = "") }
+                updateResults(loadSucceeded = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                _uiState.update { it.copy(isCreating = false,
+                    createError = "Could not create workout. Please try again.") }
+            }
+        }
+    }
 
     fun onSimulateError() = load(true)
 

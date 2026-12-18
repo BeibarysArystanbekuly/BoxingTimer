@@ -2,6 +2,8 @@ package com.example.timerboxing.presentation.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.timerboxing.presentation.components.SectionCard
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
@@ -104,12 +106,15 @@ fun EditProfileScreen(
                 }
             }
             item {
-                OutlinedTextField(
-                    value = name, onValueChange = { name = it }, label = { Text("Name") },
-                    singleLine = true, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
-                )
-                Button(onClick = { onSaveName(name) }, enabled = !state.isBusy && name.trim() != state.profile.name) {
-                    Text("Save name")
+                SectionCard {
+                    OutlinedTextField(
+                        value = name, onValueChange = { name = it }, label = { Text("Name") },
+                        singleLine = true, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                    Button(onClick = { onSaveName(name) }, enabled = !state.isBusy && name.trim() != state.profile.name) {
+                        Text("Save name")
+                    }
                 }
             }
             item {
@@ -119,15 +124,17 @@ fun EditProfileScreen(
                 TextButton(onClick = onRefresh, enabled = !state.isBusy) { Text("Refresh profile") }
             }
             item {
-                Text("Account", style = MaterialTheme.typography.headlineMedium)
-                OutlinedButton(
-                    onClick = { onClearFeedback(); editor = "email" },
-                    enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
-                ) { Text("Change email") }
-                OutlinedButton(
-                    onClick = { onClearFeedback(); editor = "password" },
-                    enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
-                ) { Text("Change password") }
+                SectionCard {
+                    Text("Account", style = MaterialTheme.typography.headlineMedium)
+                    OutlinedButton(
+                        onClick = { onClearFeedback(); editor = "email" },
+                        enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Change email") }
+                    OutlinedButton(
+                        onClick = { onClearFeedback(); editor = "password" },
+                        enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Change password") }
+                }
             }
         }
     }
@@ -159,6 +166,7 @@ private fun AccountEditDialog(
                             value = email, onValueChange = { email = it }, label = { Text("New email") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                             singleLine = true, enabled = !state.isBusy,
+                            shape = RoundedCornerShape(12.dp),
                         )
                     }
                 PasswordField("Current password", currentPassword, !state.isBusy) { currentPassword = it }
@@ -185,6 +193,7 @@ private fun PasswordField(label: String, value: String, enabled: Boolean, onValu
     OutlinedTextField(
         value = value, onValueChange = onValueChange, label = { Text(label) },
         singleLine = true, enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
     )

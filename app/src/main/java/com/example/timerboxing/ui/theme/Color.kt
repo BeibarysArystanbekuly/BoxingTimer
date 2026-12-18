@@ -2,62 +2,32 @@ package com.example.timerboxing.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 
-val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF2457C5),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCE6FF),
-    onPrimaryContainer = Color(0xFF122B65),
-    secondary = Color(0xFF733BC0),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEEDFFF),
-    onSecondaryContainer = Color(0xFF361263),
-    tertiary = Color(0xFF5146B8),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE5E1FF),
-    onTertiaryContainer = Color(0xFF251B63),
-    background = Color.White,
-    onBackground = Color(0xFF191B26),
-    surface = Color.White,
-    onSurface = Color(0xFF191B26),
-    surfaceVariant = Color(0xFFE6E7F1),
-    onSurfaceVariant = Color(0xFF454856),
-    surfaceTint = Color(0xFF2457C5),
-    surfaceDim = Color(0xFFDADCE8),
-    surfaceBright = Color.White,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF6F7FF),
-    surfaceContainer = Color(0xFFF0F1FC),
-    surfaceContainerHigh = Color(0xFFE9EBF8),
-    surfaceContainerHighest = Color(0xFFE2E5F3),
-    outline = Color(0xFF737787),
-    outlineVariant = Color(0xFFC4C7D6),
-    inverseSurface = Color(0xFF2D303D),
-    inverseOnSurface = Color(0xFFF3F4FF),
-    inversePrimary = Color(0xFFABC7FF)
-)
+val WorkoutBlue = Color(0xFFABC7FF)
+val OnWorkoutBlue = Color(0xFF092B65)
+val WorkoutBlueContainer = Color(0xFF203F7B)
+val OnWorkoutBlueContainer = Color(0xFFDCE6FF)
 
 val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFABC7FF),
-    onPrimary = Color(0xFF092B65),
-    primaryContainer = Color(0xFF203F7B),
-    onPrimaryContainer = Color(0xFFDCE6FF),
+    primary = Color(0xFFCEAAFF),
+    onPrimary = Color(0xFF350D60),
+    primaryContainer = Color(0xFF54268A),
+    onPrimaryContainer = Color(0xFFF0DEFF),
     secondary = Color(0xFFD6B6FF),
     onSecondary = Color(0xFF3D1765),
     secondaryContainer = Color(0xFF553080),
     onSecondaryContainer = Color(0xFFF0DFFF),
-    tertiary = Color(0xFFC7BFFF),
-    onTertiary = Color(0xFF2E256F),
-    tertiaryContainer = Color(0xFF453B8B),
-    onTertiaryContainer = Color(0xFFE5E1FF),
+    tertiary = Color(0xFFE5B5F2),
+    onTertiary = Color(0xFF481653),
+    tertiaryContainer = Color(0xFF65316F),
+    onTertiaryContainer = Color(0xFFFBD7FF),
     background = Color.Black,
     onBackground = Color(0xFFE6E7F0),
     surface = Color.Black,
     onSurface = Color(0xFFE6E7F0),
     surfaceVariant = Color(0xFF292B39),
     onSurfaceVariant = Color(0xFFC4C7D6),
-    surfaceTint = Color(0xFFABC7FF),
+    surfaceTint = Color(0xFFCEAAFF),
     surfaceDim = Color.Black,
     surfaceBright = Color(0xFF313340),
     surfaceContainerLowest = Color.Black,
@@ -69,5 +39,5 @@ val DarkColorScheme = darkColorScheme(
     outlineVariant = Color(0xFF414556),
     inverseSurface = Color(0xFFE6E7F0),
     inverseOnSurface = Color(0xFF191B26),
-    inversePrimary = Color(0xFF2457C5)
+    inversePrimary = Color(0xFF7340A5)
 )

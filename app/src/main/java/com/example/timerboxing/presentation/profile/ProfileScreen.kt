@@ -1,6 +1,15 @@
 package com.example.timerboxing.presentation.profile
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.text.font.FontWeight
+import com.example.timerboxing.presentation.components.IconBadge
+import com.example.timerboxing.presentation.components.SectionCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -49,31 +59,43 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.extraLarge),
         ) {
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.large),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-                ) {
-                    if (photo != null) {
-                        Image(
-                            photo, contentDescription = "Profile photo", contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(96.dp).clip(CircleShape),
+                SectionCard {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.large),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+                    ) {
+                        if (photo != null) {
+                            Image(
+                                photo, contentDescription = "Profile photo", contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(96.dp).clip(CircleShape)
+                                    .border(3.dp, Color.White, CircleShape),
+                            )
+                        } else {
+                            Icon(
+                                painterResource(R.drawable.ic_profile), contentDescription = "Default profile photo",
+                                modifier = Modifier.size(96.dp)
+                                    .border(3.dp, Color.White, CircleShape)
+                                    .padding(Spacing.large), tint = Color.White,
+                            )
+                        }
+                        Text(state.profile.name.ifBlank { "Your profile" }, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold)
+                        Text(
+                            state.profile.email, style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
-                        Icon(
-                            painterResource(R.drawable.ic_profile), contentDescription = "Default profile photo",
-                            modifier = Modifier.size(96.dp), tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Text(state.profile.name.ifBlank { "Your profile" }, style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        state.profile.email, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedButton(onClick = onEditProfile) {
-                        Icon(painterResource(R.drawable.ic_edit), contentDescription = null,
-                            modifier = Modifier.size(18.dp))
-                        Text("Edit profile", modifier = Modifier.padding(start = Spacing.medium))
+                        Button(
+                            onClick = onEditProfile,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.White,
+                                contentColor = Color.Black,
+                            ),
+                        ) {
+                            Icon(painterResource(R.drawable.ic_edit), contentDescription = null,
+                                modifier = Modifier.size(18.dp))
+                            Text("Edit profile", modifier = Modifier.padding(start = Spacing.medium))
+                        }
                     }
                 }
             }
@@ -85,15 +107,20 @@ fun ProfileScreen(
             }
             item { Text("Settings", style = MaterialTheme.typography.headlineMedium) }
             item {
-                Card(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) {
+                Card(onClick = onNotifications, modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
                     Row(
                         modifier = Modifier.padding(Spacing.extraLarge),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.large),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(painterResource(R.drawable.ic_settings), contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary)
-                        Text(notificationActionLabel, style = MaterialTheme.typography.titleMedium)
+                        IconBadge(R.drawable.ic_settings)
+                        Text(notificationActionLabel, modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Icon(painterResource(R.drawable.ic_next), contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
