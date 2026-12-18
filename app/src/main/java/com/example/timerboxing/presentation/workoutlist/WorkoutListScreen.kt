@@ -3,7 +3,7 @@ package com.example.timerboxing.presentation.workoutlist
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,15 +12,24 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.example.timerboxing.R
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.timerboxing.BuildConfig
 import com.example.timerboxing.data.remote.workoutPresets
@@ -38,8 +47,8 @@ fun WorkoutListScreen(
     onSortChange: (WorkoutSortOrder) -> Unit = {},
     onRetry: () -> Unit = {},
     onSimulateError: () -> Unit = {},
-    onNotes: () -> Unit = {},
 ) {
+    var sortMenuExpanded by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(title = { Text("Workouts") })
@@ -61,9 +70,6 @@ fun WorkoutListScreen(
                 }
             }
             item {
-                TextButton(onClick = onNotes) { Text("Workout notes") }
-            }
-            item {
                 OutlinedTextField(
                     value = uiState.searchQuery,
                     onValueChange = onSearchChange,
@@ -71,12 +77,29 @@ fun WorkoutListScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("Sort by name", modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = uiState.sortOrder == WorkoutSortOrder.NAME,
-                        onCheckedChange = { onSortChange(if (it) WorkoutSortOrder.NAME else WorkoutSortOrder.DEFAULT) }
-                    )
+                Box {
+                    TextButton(onClick = { sortMenuExpanded = true }) {
+                        Icon(painterResource(R.drawable.ic_sort), contentDescription = null)
+                        Text("Sort", modifier = Modifier.padding(start = Spacing.medium))
+                    }
+                    DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
+                        WorkoutSortOrder.entries.forEach { order ->
+                            DropdownMenuItem(
+                                text = { Text(when (order) {
+                                    WorkoutSortOrder.DEFAULT -> "Default"
+                                    WorkoutSortOrder.NAME -> "By name"
+                                    WorkoutSortOrder.TIME -> "By time"
+                                }) },
+                                leadingIcon = {
+                                    RadioButton(selected = uiState.sortOrder == order, onClick = null)
+                                },
+                                onClick = {
+                                    onSortChange(order)
+                                    sortMenuExpanded = false
+                                },
+                            )
+                        }
+                    }
                 }
             }
             when (val content = uiState.content) {

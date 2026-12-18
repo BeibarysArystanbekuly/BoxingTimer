@@ -9,7 +9,6 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun WorkoutListRoute(
     onWorkoutClick: (Int) -> Unit,
-    onNotes: () -> Unit = {},
     model: WorkoutListViewModel = koinViewModel(),
 ) {
     TrackScreenView("workouts")
@@ -21,6 +20,5 @@ fun WorkoutListRoute(
         onSortChange = model::onSortChange,
         onRetry = model::onRetry,
         onSimulateError = model::onSimulateError,
-        onNotes = onNotes,
     )
 }

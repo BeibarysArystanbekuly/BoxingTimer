@@ -34,7 +34,6 @@ import com.example.timerboxing.presentation.exerciselist.ExerciseListRoute
 import com.example.timerboxing.presentation.workoutlist.WorkoutListRoute
 import com.example.timerboxing.presentation.workoutsettings.WorkoutSettingsRoute
 import com.example.timerboxing.presentation.nearbygyms.NearbyGymsRoute
-import com.example.timerboxing.presentation.notes.NotesRoute
 
 @Composable
 fun BoxingApp(authModel: AuthViewModel = koinViewModel()) {
@@ -104,8 +103,6 @@ private fun AuthenticatedNavHost(
         composable("workouts") {
             WorkoutListRoute(onWorkoutClick = { workoutId ->
                 navController.navigate("workout/$workoutId") { launchSingleTop = true }
-            }, onNotes = {
-                navController.navigate("notes") { launchSingleTop = true }
             })
         }
         composable("browse") {
@@ -123,9 +120,6 @@ private fun AuthenticatedNavHost(
         }
         composable("profile/edit") {
             EditProfileRoute(onBack = { navController.popBackStack() })
-        }
-        composable("notes") {
-            NotesRoute(onBack = { navController.popBackStack() })
         }
         composable("gyms") {
             NearbyGymsRoute(onBack = { navController.popBackStack() })

@@ -67,6 +67,32 @@ class WorkoutViewModelTest {
         })
 
     @Test
+    fun timeSortUsesTotalDurationAndDefaultRestoresOriginalOrder() = runTest(dispatcher) {
+        val longWorkout = workout.copy(id = 1, name = "Long Boxing", prepareSeconds = 20)
+        val shortWorkout = workout.copy(id = 2, name = "Short Boxing", rounds = 1)
+        val mediumWorkout = workout.copy(id = 3, name = "Medium Boxing", restSeconds = 10)
+        val originalOrder = listOf(longWorkout, shortWorkout, mediumWorkout)
+        val repository = WorkoutRepositoryImpl({ originalOrder }, {}, 0L, dispatcher)
+        val model = retain(WorkoutListViewModel(repository))
+        advanceUntilIdle()
+
+        model.onSortChange(WorkoutSortOrder.TIME)
+        assertEquals(listOf(shortWorkout, mediumWorkout, longWorkout),
+            (model.uiState.value.content as UiState.Success<Workout>).items)
+        model.onSearchChange("short")
+        assertEquals(UiState.Success(listOf(shortWorkout)), model.uiState.value.content)
+        model.onSearchChange("")
+        repository.save(shortWorkout.copy(prepareSeconds = 100))
+        advanceUntilIdle()
+        assertEquals(listOf(3, 1, 2),
+            (model.uiState.value.content as UiState.Success<Workout>).items.map { it.id })
+
+        model.onSortChange(WorkoutSortOrder.DEFAULT)
+        assertEquals(listOf(1, 2, 3),
+            (model.uiState.value.content as UiState.Success<Workout>).items.map { it.id })
+    }
+
+    @Test
     fun searchAndSortSurviveErrorAndRetry() = runTest(dispatcher) {
         val model = retain(WorkoutListViewModel(repository()))
         assertEquals(UiState.Loading, model.uiState.value.content)

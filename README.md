@@ -52,7 +52,9 @@ verified against the live Firebase project.
 
 ## SIS7 step 4: Firestore notes and live list
 
-Open **Workout notes** from the workouts screen after signing in. Add a training
+The Workout notes entry was removed from the workouts screen; the notes implementation
+and existing stored notes remain. The following describes the earlier notes workflow.
+Add a training
 note, mark it done with the checkbox, or delete it. Notes are stored separately
 for each account at `users/{uid}/notes/{documentId}`; timer presets remain local.
 `NoteDto` holds the document ID and server-created timestamp. The repository

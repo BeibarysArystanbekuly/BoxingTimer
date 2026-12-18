@@ -63,6 +63,7 @@ class WorkoutListViewModel(private val repository: WorkoutRepository) : ViewMode
             state.copy(content = UiState.Success(when (state.sortOrder) {
                 WorkoutSortOrder.DEFAULT -> matches
                 WorkoutSortOrder.NAME -> matches.sortedBy { it.name }
+                WorkoutSortOrder.TIME -> matches.sortedBy { it.totalSeconds }
             }))
         }
     }

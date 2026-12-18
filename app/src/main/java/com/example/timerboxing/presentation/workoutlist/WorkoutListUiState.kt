@@ -3,7 +3,7 @@ package com.example.timerboxing.presentation.workoutlist
 import com.example.timerboxing.presentation.UiState
 import com.example.timerboxing.domain.model.Workout
 
-enum class WorkoutSortOrder { DEFAULT, NAME }
+enum class WorkoutSortOrder { DEFAULT, NAME, TIME }
 
 data class WorkoutListUiState(
     val content: UiState<Workout> = UiState.Loading,
