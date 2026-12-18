@@ -1,5 +1,6 @@
 package com.example.timerboxing.data.remote
 
+import okhttp3.ResponseBody
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.Headers
@@ -14,9 +15,17 @@ interface NearbyGymsApi {
         "Accept: application/json",
     )
     suspend fun search(
-        @Url url: String = "https://overpass-api.de/api/interpreter",
+        @Url url: String,
         @Field("data") query: String,
-    ): GymSearchResponse
+    ): ResponseBody
+
+    companion object {
+        const val BASE_URL = "https://overpass.private.coffee/api/"
+        val ENDPOINTS = listOf(
+            "${BASE_URL}interpreter",
+            "https://maps.vk.com/osm/tools/overpass/api/interpreter",
+        )
+    }
 }
 
 data class GymSearchResponse(val elements: List<GymElement>?, val remark: String?)

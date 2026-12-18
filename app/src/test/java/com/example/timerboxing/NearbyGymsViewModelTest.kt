@@ -1,6 +1,7 @@
 package com.example.timerboxing
 
 import androidx.lifecycle.ViewModelStore
+import com.example.timerboxing.data.repository.GymSearchUnavailableException
 import com.example.timerboxing.domain.model.BoxingGym
 import com.example.timerboxing.domain.model.GymLocation
 import com.example.timerboxing.domain.repository.NearbyGymsRepository
@@ -63,6 +64,23 @@ class NearbyGymsViewModelTest {
         advanceUntilIdle()
         assertEquals(UiState.Success(gyms), model.uiState.value)
         assertEquals(2, locationCalls)
+    }
+
+    @Test
+    fun serviceFailureShowsReadableMessageWithoutParserDetails() = runTest(dispatcher) {
+        val repository = object : NearbyGymsRepository {
+            override suspend fun search(location: GymLocation): List<BoxingGym> {
+                throw GymSearchUnavailableException(IOException("JsonReader: malformed JSON"))
+            }
+        }
+        val model = NearbyGymsViewModel({ position }, repository)
+        store.put("gyms", model)
+        model.onRetry()
+        advanceUntilIdle()
+        assertEquals(
+            UiState.Error("The gym search service is temporarily unavailable. Please try again later."),
+            model.uiState.value,
+        )
     }
 
     @Test

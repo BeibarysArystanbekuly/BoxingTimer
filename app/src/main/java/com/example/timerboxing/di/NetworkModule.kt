@@ -44,9 +44,8 @@ val networkModule = module {
     }
     single(named("nearbyGymsRetrofit")) {
         Retrofit.Builder()
-            .baseUrl("https://overpass-api.de/api/")
+            .baseUrl(NearbyGymsApi.BASE_URL)
             .client(get(named("nearbyGymsClient")))
-            .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
     single { get<Retrofit>(named("exerciseRetrofit")).create(ExerciseApi::class.java) }

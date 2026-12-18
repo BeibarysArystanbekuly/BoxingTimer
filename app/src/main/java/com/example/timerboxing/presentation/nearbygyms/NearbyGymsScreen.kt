@@ -46,7 +46,7 @@ fun NearbyGymsScreen(
         ) {
             item {
                 Text("Find boxing gyms within 10 km", style = MaterialTheme.typography.titleLarge)
-                Text("Your approximate location is sent to OpenStreetMap’s Overpass service to find gyms. " +
+                Text("Your approximate location is sent to Private.coffee (or VK Maps as a backup) to search OpenStreetMap data. " +
                     "Distances are approximate; some gyms may not be listed.")
             }
             if (!permissionGranted) {

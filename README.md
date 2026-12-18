@@ -222,7 +222,18 @@ real Firebase accounts.
 
 Choose **Find nearby boxing gyms** on the workout list, then **Allow location and search**.
 The feature requests approximate foreground location only and sends that location to
-the public OpenStreetMap Overpass API to find places tagged `sport=boxing` within 10 km.
+the public Private.coffee Overpass API, with VK Maps Overpass as an independent
+fallback, to find places tagged `sport=boxing` within 10 km. The old Kumi URL is
+the same provider as Private.coffee, so it is not used as a separate backup.
+Responses must be JSON and contain a complete result; HTML error pages, malformed
+JSON, HTTP failures, and Overpass runtime errors trigger the fallback. If both
+providers fail transiently (network errors, HTTP 408/5xx, or invalid/incomplete
+service responses), each affected provider gets one automatic retry after a
+1.5-second delay while the loading indicator remains visible. HTTP 4xx errors
+other than 408 are not retried automatically. Malformed JSON falls back to the
+other provider without retrying that response. If recovery fails, the app shows
+a readable temporary-service error. Queries request
+node coordinates and way/relation centers so gyms are not silently omitted.
 No API key is required. Public-service availability and local map coverage vary;
 an empty result is a successful search, not a network error. Results link to Maps,
 and the screen includes OpenStreetMap attribution.
@@ -250,6 +261,9 @@ All UiState properties use `val`; Android effects and navigation stay outside Sc
 | UiState | Fields |
 | --- | --- |
 | WorkoutListUiState | content: UiState<Workout>, searchQuery, sortOrder |
+`NearbyGymsRepositoryTest` checks HTTP and invalid-response fallback, incomplete
+results, empty results, coordinates, safe errors, and cancellation using simulated
+HTTP responses through Retrofit.
 | UiState<Exercise> | Loading, Success(items), Error(message) |
 | WorkoutDetailUiState | workout, phase, currentRound, remainingSeconds, isRunning, isLoading, error |
 | WorkoutSettingsUiState | draft, isLoading, isSaving, validationErrors, error |
