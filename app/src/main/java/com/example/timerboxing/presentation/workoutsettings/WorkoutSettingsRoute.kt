@@ -1,6 +1,8 @@
 package com.example.timerboxing.presentation.workoutsettings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import com.example.timerboxing.presentation.components.rememberConfirmation
 import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +30,11 @@ fun WorkoutSettingsRoute(
             }
         }
     }
-    WorkoutSettingsScreen(state, onBack, model::onSave, model::onFieldChange,
+    val hasChanges = state.draft?.let { it != settingsDraft(it.workout) } == true
+    val requestBack = rememberConfirmation("Discard your unsaved workout changes?", hasChanges, onBack)
+    BackHandler(enabled = hasChanges || state.isSaving) {
+        if (!state.isSaving) requestBack()
+    }
+    WorkoutSettingsScreen(state, { if (!state.isSaving) requestBack() }, model::onSave, model::onFieldChange,
         model::onRestWarningChange, model::onRetry)
 }

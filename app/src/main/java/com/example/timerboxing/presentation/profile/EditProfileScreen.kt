@@ -1,6 +1,8 @@
 package com.example.timerboxing.presentation.profile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import com.example.timerboxing.presentation.components.rememberConfirmation
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.timerboxing.presentation.components.SectionCard
@@ -60,6 +62,9 @@ fun EditProfileScreen(
     onBack: () -> Unit,
 ) {
     var name by remember(state.profile.name) { mutableStateOf(state.profile.name) }
+    val hasChanges = name.trim() != state.profile.name
+    val requestBack = rememberConfirmation("Discard your unsaved profile changes?", hasChanges, onBack)
+    BackHandler(enabled = hasChanges) { requestBack() }
     var editor by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(state.completedChanges) { editor = null }
     if (editor != null) {
@@ -73,7 +78,7 @@ fun EditProfileScreen(
     }
     Scaffold(topBar = {
         TopAppBar(title = { Text("Edit profile") }, navigationIcon = {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = requestBack) {
                 Icon(painterResource(R.drawable.ic_back), contentDescription = "Back to Profile")
             }
         })
@@ -152,8 +157,15 @@ private fun AccountEditDialog(
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
+    val hasChanges = email.isNotEmpty() || currentPassword.isNotEmpty() ||
+        newPassword.isNotEmpty() || confirmation.isNotEmpty()
+    val requestDismiss = rememberConfirmation(
+        if (isEmail) "Discard your unsaved email change?" else "Discard your unsaved password change?",
+        hasChanges,
+        onDismiss,
+    )
     AlertDialog(
-        onDismissRequest = { if (!state.isBusy) onDismiss() },
+        onDismissRequest = { if (!state.isBusy) requestDismiss() },
         title = { Text(if (isEmail) "Change email" else "Change password") },
         text = {
             Column(
@@ -184,7 +196,7 @@ private fun AccountEditDialog(
                 else onChangePassword(currentPassword, newPassword, confirmation)
             }) { Text(if (isEmail) "Send verification" else "Update password") }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !state.isBusy) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = requestDismiss, enabled = !state.isBusy) { Text("Cancel") } },
     )
 }
 
