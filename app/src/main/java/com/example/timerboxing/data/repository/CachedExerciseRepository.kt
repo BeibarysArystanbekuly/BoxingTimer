@@ -14,6 +14,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+private fun CachedExercise.toDomain(gson: Gson): Exercise =
+    gson.fromJson(payload, Exercise::class.java)
+
+private fun Exercise.toCachedExercise(position: Int, gson: Gson): CachedExercise =
+    CachedExercise(position = position, payload = gson.toJson(this))
+
 internal class CachedExerciseRepository(
     private val remote: ExerciseRepository,
     private val catalog: ExerciseCatalogDao,
@@ -30,7 +36,7 @@ internal class CachedExerciseRepository(
             } catch (failure: Exception) {
                 val saved = try {
                     catalog.observeCatalog().first()
-                        .map { gson.fromJson(it.payload, Exercise::class.java) }
+                        .map { it.toDomain(gson) }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (cacheFailure: Exception) {
@@ -43,7 +49,7 @@ internal class CachedExerciseRepository(
 
             try {
                 catalog.replaceCatalog(exercises.mapIndexed { index, exercise ->
-                    CachedExercise(index, gson.toJson(exercise))
+                    exercise.toCachedExercise(index, gson)
                 })
             } catch (failure: SQLiteException) {
                 Log.w("ExerciseCatalog", "Could not save the exercise catalog.", failure)
