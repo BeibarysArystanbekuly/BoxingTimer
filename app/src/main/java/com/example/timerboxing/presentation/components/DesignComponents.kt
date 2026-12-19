@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.contentColorFor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,11 +52,19 @@ fun IconBadge(icon: Int) {
 }
 
 @Composable
-fun MetricBadge(label: String, value: String, modifier: Modifier = Modifier) {
+fun MetricBadge(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    contentColor: Color = contentColorFor(containerColor),
+    labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = containerColor,
+        contentColor = contentColor,
     ) {
         Column(
             modifier = Modifier.padding(Spacing.medium),
@@ -62,7 +72,7 @@ fun MetricBadge(label: String, value: String, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             Text(label, style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = labelColor)
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
     }

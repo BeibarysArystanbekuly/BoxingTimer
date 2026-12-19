@@ -4,12 +4,11 @@ import androidx.compose.runtime.Composable
 import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun WorkoutListRoute(
     onWorkoutClick: (Int) -> Unit,
-    model: WorkoutListViewModel = koinViewModel(),
+    model: WorkoutListViewModel,
 ) {
     TrackScreenView("workouts")
     val state by model.uiState.collectAsStateWithLifecycle()

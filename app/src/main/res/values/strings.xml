@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">TImerBoxing</string>
+    <string name="workout_settings_reset_timer">Reset the timer first to change the settings</string>
 </resources>

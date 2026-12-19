@@ -33,6 +33,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.key
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.timerboxing.data.remote.WorkoutStore
+import com.example.timerboxing.data.repository.FirebaseWorkoutRepository
+import com.example.timerboxing.domain.repository.WorkoutRepository
 import com.example.timerboxing.presentation.auth.AuthScreen
 import com.example.timerboxing.presentation.auth.AuthViewModel
 import androidx.navigation.NavType
@@ -62,6 +68,9 @@ fun BoxingApp(authModel: AuthViewModel = koinViewModel()) {
 private fun AuthenticatedApp(userId: String, onSignOut: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val savedExercises = remember(context, userId) { SavedExercises(context, userId) }
+    val workoutModel = viewModel<ProfileTimersViewModel>(key = "profile-timers/$userId") {
+        ProfileTimersViewModel(FirebaseWorkoutRepository(WorkoutStore(context), userId))
+    }
     val snackbarHost = remember { SnackbarHostState() }
     var retrySync by remember { mutableIntStateOf(0) }
     DisposableEffect(savedExercises, retrySync) {
@@ -110,10 +119,13 @@ private fun AuthenticatedApp(userId: String, onSignOut: () -> Unit) {
             navController = navController,
             onSignOut = onSignOut,
             savedExercises = savedExercises,
+            workoutRepository = workoutModel.repository,
             modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
         )
     }
 }
+
+private class ProfileTimersViewModel(val repository: WorkoutRepository) : ViewModel()
 
 private data class MainTab(val route: String, val label: String, val icon: Int)
 
@@ -128,6 +140,7 @@ private fun AuthenticatedNavHost(
     navController: NavHostController,
     onSignOut: () -> Unit,
     savedExercises: SavedExercises,
+    workoutRepository: WorkoutRepository,
     modifier: Modifier = Modifier,
 ) {
     val openSaved = {
@@ -135,9 +148,12 @@ private fun AuthenticatedNavHost(
     }
     NavHost(navController = navController, startDestination = "workouts", modifier = modifier) {
         composable("workouts") {
-            WorkoutListRoute(onWorkoutClick = { workoutId ->
-                navController.navigate("workout/$workoutId") { launchSingleTop = true }
-            })
+            WorkoutListRoute(
+                onWorkoutClick = { workoutId ->
+                    navController.navigate("workout/$workoutId") { launchSingleTop = true }
+                },
+                model = koinViewModel { parametersOf(workoutRepository) },
+            )
         }
         composable("browse") {
             TrackScreenView("browse")
@@ -170,6 +186,7 @@ private fun AuthenticatedNavHost(
             arguments = listOf(navArgument("workoutId") { type = NavType.IntType })
         ) { entry ->
             WorkoutDetailRoute(
+                model = koinViewModel { parametersOf(workoutRepository) },
                 onBack = { navController.popBackStack() },
                 onWorkoutSelected = { workoutId ->
                     navController.navigate("workout/$workoutId") {
@@ -186,6 +203,7 @@ private fun AuthenticatedNavHost(
             arguments = listOf(navArgument("workoutId") { type = NavType.IntType })
         ) {
             WorkoutSettingsRoute(
+                model = koinViewModel { parametersOf(workoutRepository) },
                 onBack = { navController.popBackStack() },
                 onSaved = { workoutId ->
                     navController.popBackStack("workout/$workoutId", inclusive = false)

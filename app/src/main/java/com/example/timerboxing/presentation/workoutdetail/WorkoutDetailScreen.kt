@@ -8,7 +8,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,10 +46,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +89,14 @@ fun WorkoutDetailScreen(
     val isFinished = uiState.phase == WorkoutPhase.FINISHED
     val isRunning = uiState.isRunning
     val hasStarted = uiState.phase != WorkoutPhase.READY
+    val settingsLocked = uiState.hasActiveSession
+    var settingsNotice by remember(workout?.id, settingsLocked) { mutableStateOf(0) }
+    LaunchedEffect(settingsNotice) {
+        if (settingsNotice > 0) {
+            delay(3500)
+            settingsNotice = 0
+        }
+    }
     val isRoundWarning = uiState.phase == WorkoutPhase.WORK && workout != null &&
         workout.roundWarningSeconds > 0 && uiState.remainingSeconds <= workout.roundWarningSeconds
     val backgroundColor = when {
@@ -87,155 +106,203 @@ fun WorkoutDetailScreen(
         uiState.phase == WorkoutPhase.REST -> Color(0xFFB71C1C)
         else -> MaterialTheme.colorScheme.background
     }
-    val foregroundColor = if (isRoundWarning) Color.Black else MaterialTheme.colorScheme.onBackground
-    Scaffold(
-        containerColor = backgroundColor,
-        contentColor = foregroundColor,
-        topBar = {
-            CenterAlignedTopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = backgroundColor,
-                    titleContentColor = foregroundColor,
-                    navigationIconContentColor = foregroundColor,
-                ),
-                title = {
-                    WorkoutPicker(
-                        title = workout?.name ?: when {
-                            uiState.isLoading -> "Loading workout"
-                            uiState.error != null -> "Could not load workout"
-                            else -> "Workout not found"
-                        },
-                        selectedId = workout?.id,
-                        workouts = workouts,
-                        onWorkoutSelected = onWorkoutSelected,
-                        contentColor = foregroundColor,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painterResource(R.drawable.ic_back),
-                            contentDescription = "Back to workouts",
-                            modifier = Modifier.size(24.dp)
+    val foregroundColor = if (isRoundWarning) Color.White else MaterialTheme.colorScheme.onBackground
+    val phaseColorsActive = uiState.phase == WorkoutPhase.WORK || uiState.phase == WorkoutPhase.REST
+    val colors = MaterialTheme.colorScheme
+    val metricBackground = if (phaseColorsActive) lerp(backgroundColor, Color.Black, 0.62f)
+        else colors.surfaceContainerHighest
+    val phaseBackground = if (phaseColorsActive) lerp(backgroundColor, Color.Black, 0.48f)
+        else colors.primaryContainer
+    val pressColor = if (isRoundWarning || foregroundColor == Color.Black) Color.Black else Color.White
+    CompositionLocalProvider(
+        LocalRippleConfiguration provides RippleConfiguration(
+            color = pressColor,
+            rippleAlpha = RippleAlpha(draggedAlpha = 0.16f, focusedAlpha = 0.12f,
+                hoveredAlpha = 0.08f, pressedAlpha = 0.24f),
+        ),
+    ) {
+        Scaffold(
+            containerColor = backgroundColor,
+            contentColor = foregroundColor,
+            topBar = {
+                CenterAlignedTopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = backgroundColor,
+                        titleContentColor = foregroundColor,
+                        navigationIconContentColor = foregroundColor,
+                    ),
+                    title = {
+                        WorkoutPicker(
+                            title = workout?.name ?: when {
+                                uiState.isLoading -> "Loading workout"
+                                uiState.error != null -> "Could not load workout"
+                                else -> "Workout not found"
+                            },
+                            selectedId = workout?.id,
+                            workouts = if (uiState.hasActiveSession) emptyList() else workouts,
+                            onWorkoutSelected = onWorkoutSelected,
+                            contentColor = foregroundColor,
                         )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack, enabled = !uiState.hasActiveSession) {
+                            Icon(
+                                painterResource(R.drawable.ic_back),
+                                contentDescription = "Back to workouts",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
-                }
-            )
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            Column(
+                )
+            }
+        ) { innerPadding ->
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.large, vertical = Spacing.medium),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
+                    .padding(innerPadding)
             ) {
-                if (uiState.isLoading) {
-                    CircularProgressIndicator()
-                } else if (uiState.error != null) {
-                    Text(uiState.error)
-                    Button(onClick = onRetry) { Text("Retry") }
-                } else if (workout == null) {
-                    Text("This workout is unavailable. Go back and choose another workout.")
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MetricBadge("WORK", formatDuration(workout.workSeconds), Modifier.weight(1f))
-                        MetricBadge("REST", formatDuration(workout.restSeconds), Modifier.weight(1f))
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ) {
-                        val phaseLabel = when (uiState.phase) {
-                            WorkoutPhase.READY -> "READY"
-                            WorkoutPhase.PREPARATION -> "PREPARATION"
-                            WorkoutPhase.WORK -> "WORK"
-                            WorkoutPhase.REST -> "REST"
-                            WorkoutPhase.FINISHED -> "FINISHED"
-                        }
-                        Text(
-                            if (hasStarted && !isRunning && !isFinished) "$phaseLabel · PAUSED" else phaseLabel,
-                            modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-
-                    Text(
-                        formatDuration(uiState.remainingSeconds),
-                        style = TextStyle(
-                            fontSize = 96.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-2).sp,
-                            color = foregroundColor
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Text(
-                        "Round ${uiState.currentRound}/${workout.rounds}",
-                        style = TextStyle(
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = foregroundColor
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(32.dp))
-
-                    TimerControls(
-                        isRunning = isRunning,
-                        isPaused = hasStarted && !isRunning && !isFinished,
-                        isFinished = isFinished,
-                        onPlayPause = onPlayPause,
-                        onStop = onStop,
-                        onNext = onNext
-                    )
-
-                    if (isNotificationPermissionDenied) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            "Notifications are off. The workout continues without notification alerts.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center
-                        )
-                        Button(onClick = onOpenNotificationSettings) {
-                            Text("Open notification settings")
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(32.dp))
-                }
-            }
-
-            if (workout != null && !uiState.isLoading && uiState.error == null) {
-                IconButton(
-                    onClick = onSettings,
+                Column(
                     modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(Spacing.medium)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Spacing.large, vertical = Spacing.medium),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        painterResource(R.drawable.ic_settings),
-                        contentDescription = "Workout settings",
-                        modifier = Modifier.size(36.dp),
-                        tint = foregroundColor
-                    )
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator()
+                    } else if (uiState.error != null) {
+                        Text(uiState.error)
+                        Button(onClick = onRetry) { Text("Retry") }
+                    } else if (workout == null) {
+                        Text("This workout is unavailable. Go back and choose another workout.")
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            MetricBadge(
+                                "WORK",
+                                formatDuration(workout.workSeconds),
+                                Modifier.weight(1f),
+                                containerColor = metricBackground,
+                                contentColor = if (phaseColorsActive) Color.White else colors.onSurface,
+                                labelColor = if (phaseColorsActive) Color.White else colors.onSurfaceVariant,
+                            )
+                            MetricBadge(
+                                "REST",
+                                formatDuration(workout.restSeconds),
+                                Modifier.weight(1f),
+                                containerColor = metricBackground,
+                                contentColor = if (phaseColorsActive) Color.White else colors.onSurface,
+                                labelColor = if (phaseColorsActive) Color.White else colors.onSurfaceVariant,
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = phaseBackground,
+                            contentColor = if (phaseColorsActive) Color.White else colors.onPrimaryContainer,
+                        ) {
+                            val phaseLabel = when (uiState.phase) {
+                                WorkoutPhase.READY -> "READY"
+                                WorkoutPhase.PREPARATION -> "PREPARATION"
+                                WorkoutPhase.WORK -> "WORK"
+                                WorkoutPhase.REST -> "REST"
+                                WorkoutPhase.FINISHED -> "FINISHED"
+                            }
+                            Text(
+                                if (hasStarted && !isRunning && !isFinished) "$phaseLabel · PAUSED" else phaseLabel,
+                                modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+
+                        Text(
+                            formatDuration(uiState.remainingSeconds),
+                            style = TextStyle(
+                                fontSize = 96.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-2).sp,
+                                color = foregroundColor
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Text(
+                            "Round ${uiState.currentRound}/${workout.rounds}",
+                            style = TextStyle(
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = foregroundColor
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        TimerControls(
+                            isRunning = isRunning,
+                            isPaused = hasStarted && !isRunning && !isFinished,
+                            isFinished = isFinished,
+                            onPlayPause = onPlayPause,
+                            onStop = onStop,
+                            onNext = onNext
+                        )
+
+                        if (isNotificationPermissionDenied) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                "Notifications are off. The workout continues without notification alerts.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center
+                            )
+                            Button(onClick = onOpenNotificationSettings) {
+                                Text("Open notification settings")
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(32.dp))
+                    }
+                }
+
+                if (workout != null && !uiState.isLoading && uiState.error == null) {
+                    Row(
+                        modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                    ) {
+                        IconButton(onClick = {
+                            if (settingsLocked) settingsNotice++ else onSettings()
+                        }) {
+                            Icon(
+                                painterResource(R.drawable.ic_settings),
+                                contentDescription = "Workout settings",
+                                modifier = Modifier.size(36.dp),
+                                tint = foregroundColor,
+                            )
+                        }
+                        if (settingsNotice > 0) {
+                            Surface(
+                                modifier = Modifier.weight(1f, fill = false)
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.inverseSurface,
+                                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                                shadowElevation = 6.dp,
+                            ) {
+                                Text(
+                                    stringResource(R.string.workout_settings_reset_timer),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -250,7 +317,7 @@ private fun WorkoutPicker(
     onWorkoutSelected: (Int) -> Unit,
     contentColor: Color,
 ) {
-    var expanded by remember(selectedId) { mutableStateOf(false) }
+    var expanded by remember(selectedId, workouts.isNotEmpty()) { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val itemShape = RoundedCornerShape(14.dp)
 

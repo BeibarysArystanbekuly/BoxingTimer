@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.repository.WorkoutRepository
-import com.example.timerboxing.domain.model.Workout
 import com.example.timerboxing.presentation.UiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -62,9 +61,7 @@ class WorkoutListViewModel(private val repository: WorkoutRepository) : ViewMode
         _uiState.update { it.copy(isCreating = true, createError = null) }
         viewModelScope.launch {
             try {
-                val workouts = repository.getItems()
-                val id = (workouts.maxOfOrNull { it.id } ?: 0) + 1
-                repository.save(Workout(id, name, "Custom", 4, 180, 60))
+                repository.create(name)
                 _uiState.update { it.copy(isCreating = false, isCreateDialogOpen = false, searchQuery = "") }
                 updateResults(loadSucceeded = true)
             } catch (cancelled: CancellationException) {

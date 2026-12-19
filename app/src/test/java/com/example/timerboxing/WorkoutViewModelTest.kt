@@ -318,8 +318,14 @@ class WorkoutViewModelTest {
         val repository = WorkoutRepositoryImpl({ listOf(prepared) }, {}, 0L, dispatcher)
         val model = detail(repository)
         advanceUntilIdle()
+        assertEquals(WorkoutPhase.READY, model.uiState.value.phase)
+        assertEquals(prepared.workSeconds, model.uiState.value.remainingSeconds)
+        assertFalse(model.uiState.value.hasActiveSession)
         model.onStart()
+        assertEquals(WorkoutPhase.PREPARATION, model.uiState.value.phase)
+        assertEquals(prepared.prepareSeconds, model.uiState.value.remainingSeconds)
         model.onPause()
+        assertTrue(model.uiState.value.hasActiveSession)
         model.onNext()
         assertEquals(WorkoutPhase.WORK, model.uiState.value.phase)
         assertEquals(1, model.uiState.value.currentRound)
@@ -330,6 +336,8 @@ class WorkoutViewModelTest {
         assertEquals(2, model.uiState.value.currentRound)
         assertEquals(WorkoutSound.ROUND_START, model.signals.replayCache.last()?.sound)
         model.onStop()
+        assertEquals(prepared.workSeconds, model.uiState.value.remainingSeconds)
+        assertFalse(model.uiState.value.hasActiveSession)
     }
 
     @Test

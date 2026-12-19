@@ -12,4 +12,7 @@ data class WorkoutDetailUiState(
     val isRunning: Boolean = false,
     val isLoading: Boolean = true,
     val error: String? = null
-)
+) {
+    val hasActiveSession: Boolean
+        get() = phase == WorkoutPhase.PREPARATION || phase == WorkoutPhase.WORK || phase == WorkoutPhase.REST
+}

@@ -15,7 +15,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import org.koin.compose.viewmodel.koinViewModel
 import com.example.timerboxing.presentation.permission.NotificationPermissionState
 import com.example.timerboxing.presentation.permission.rememberNotificationPermissionController
 import com.example.timerboxing.presentation.workoutdetail.platform.WorkoutLifecycleObserver
@@ -25,7 +24,7 @@ import com.example.timerboxing.presentation.workoutdetail.platform.rememberWorko
 fun WorkoutDetailRoute(
     onBack: () -> Unit,
     onSettings: () -> Unit,
-    model: WorkoutDetailViewModel = koinViewModel(),
+    model: WorkoutDetailViewModel,
     onWorkoutSelected: (Int) -> Unit = {},
 ) {
     TrackScreenView("workout_detail")
@@ -63,15 +62,19 @@ fun WorkoutDetailRoute(
             }
         }
     }
-    val navigateBack = { model.onPause(); onBack() }
+    val navigateBack = {
+        if (!model.uiState.value.hasActiveSession) onBack()
+    }
     BackHandler(onBack = navigateBack)
-    WorkoutDetailScreen(state, navigateBack, { model.onPause(); onSettings() },
+    WorkoutDetailScreen(state, navigateBack, onSettings,
         model::onPlayPause, model::onStop, model::onNext, model::onRetry,
         notificationPermission.state == NotificationPermissionState.Denied,
         notificationPermission.openSettings,
         workouts = workouts,
         onWorkoutSelected = { workoutId ->
-            model.onStop()
-            onWorkoutSelected(workoutId)
+            if (!model.uiState.value.hasActiveSession) {
+                model.onStop()
+                onWorkoutSelected(workoutId)
+            }
         })
 }

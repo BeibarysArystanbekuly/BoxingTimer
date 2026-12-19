@@ -6,7 +6,30 @@ import com.example.timerboxing.domain.model.Workout
 class WorkoutStore(context: Context) {
     private val preferences = context.getSharedPreferences("workout_settings", Context.MODE_PRIVATE)
 
-    fun load(): List<Workout> {
+    fun legacyFor(userId: String): List<Workout> = synchronized(importLock) {
+        if (preferences.getBoolean("profile_import_complete", false)) return@synchronized emptyList()
+        val owner = preferences.getString("profile_import_owner", null)
+        if (owner != null && owner != userId) return@synchronized emptyList()
+        val changes = load().filter { it !in workoutPresets }
+        if (changes.isNotEmpty() && owner == null) {
+            check(preferences.edit().putString("profile_import_owner", userId).commit()) {
+                "Could not prepare timer import."
+            }
+        }
+        changes
+    }
+
+    fun finishImport() {
+        check(preferences.edit().putBoolean("profile_import_complete", true).commit()) {
+            "Could not finish timer import."
+        }
+    }
+
+    private companion object {
+        val importLock = Any()
+    }
+
+    private fun load(): List<Workout> {
         val customWorkouts = preferences.getStringSet("custom_ids", emptySet()).orEmpty()
             .mapNotNull { it.toIntOrNull() }
             .filter { id -> workoutPresets.none { it.id == id } }

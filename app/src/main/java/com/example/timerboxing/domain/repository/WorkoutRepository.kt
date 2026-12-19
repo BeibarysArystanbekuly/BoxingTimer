@@ -11,5 +11,10 @@ interface WorkoutRepository {
 
     suspend fun getItems(): List<Workout>
 
+    suspend fun create(name: String) {
+        val id = (getItems().maxOfOrNull { it.id } ?: 0) + 1
+        save(Workout(id, name, "Custom", 4, 180, 60))
+    }
+
     suspend fun save(workout: Workout)
 }

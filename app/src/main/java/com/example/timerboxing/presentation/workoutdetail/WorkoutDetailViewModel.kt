@@ -173,7 +173,7 @@ class WorkoutDetailViewModel(
         val workout = latestWorkout
         _uiState.update {
             it.copy(workout = workout, phase = WorkoutPhase.READY, currentRound = 1,
-                remainingSeconds = workout?.timerReading(0L)?.remainingSeconds ?: 0, isRunning = false)
+                remainingSeconds = workout?.workSeconds ?: 0, isRunning = false)
         }
     }
 

@@ -11,13 +11,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun WorkoutSettingsRoute(
     onBack: () -> Unit,
     onSaved: (Int) -> Unit,
-    model: WorkoutSettingsViewModel = koinViewModel(),
+    model: WorkoutSettingsViewModel,
 ) {
     TrackScreenView("workout_settings")
     val state by model.uiState.collectAsStateWithLifecycle()
