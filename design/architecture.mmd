@@ -1,70 +1,73 @@
 flowchart LR
-    List[WorkoutListScreen] -->|onSearchChange callback|ListRoute[WorkoutListRoute]
-    ListRoute -->|onSearchChange / onSortChange / onRetry|ListVM[WorkoutListViewModel]
-    ListVM -->|StateFlow: workouts, searchQuery, sortOrder, isLoading, error|ListRoute
-    ListRoute -->|uiState and callbacks|List
-    Detail[WorkoutDetailScreen] -->|play / pause / reset / skip|DetailRoute[WorkoutDetailRoute]
-    DetailRoute -->|event functions|DetailVM[WorkoutDetailViewModel]
-    DetailVM -->|StateFlow: workout, phase, currentRound, remainingSeconds, isRunning, isLoading, error|DetailRoute
-    DetailRoute -->|uiState and callbacks|Detail
-    DetailVM -->|SharedFlow: sound event ID and timestamp|DetailRoute
-    DetailRoute -->|consumeSignal then play|Audio[WorkoutSignal / ToneGenerator]
-    Activity[Activity lifecycle] -->|ON_STOP, except configuration changes|Observer[WorkoutLifecycleObserver]
-    Observer -->|onPause|DetailVM
-    Settings[WorkoutSettingsScreen] -->|edit draft / Save|SettingsRoute[WorkoutSettingsRoute]
-    SettingsRoute -->|onFieldChange / onSave|SettingsVM[WorkoutSettingsViewModel]
-    SettingsVM -->|StateFlow: draft, isLoading, isSaving, validationErrors, error|SettingsRoute
-    SettingsRoute -->|uiState and callbacks|Settings
-    SettingsVM -->|savedEvents / consumeSavedEvent|SettingsRoute
-    SettingsRoute -->|pop settings; retain detail entry|Navigation[BoxingApp / NavController]
-    ListVM -->|load|Repository[WorkoutRepository]
-    Repository -->|workouts StateFlow|ListVM
-    DetailVM -->|load and observeWorkout by ID|Repository
-    Repository -->|Flow of updated workout|DetailVM
-    DetailVM -->|capture on new session|Snapshot[Immutable sessionWorkout snapshot]
-    Snapshot -->|timer calculations through pause and resume|DetailVM
-    SettingsVM -->|load / save validated draft|Repository
-    Repository -->|load / save|Store[WorkoutStore / SharedPreferences]
-    SavedState[SavedStateHandle: workoutId] --> DetailVM
-    SavedState --> SettingsVM
+    subgraph UI["Presentation · Compose and ViewModels"]
+        App["BoxingApp"]
+        Auth["AuthScreen and AuthViewModel"]
+        Scope["Authenticated graph keyed by UID"]
+        ProfileTimers["ProfileTimersViewModel"]
+        List["Workout list · Route, Screen, ViewModel"]
+        Detail["Workout detail · Route, Screen, ViewModel"]
+        Settings["Workout settings · Route, Screen, ViewModel"]
+        Exercises["Exercise list and guide"]
+        Bookmarks["Saved exercises · Route, Screen, ViewModel"]
+        Profile["Profile overview and editing"]
+        App --> Auth
+        Auth -->|signed-in UID| Scope
+        Scope --> ProfileTimers
+        Scope --> Bookmarks
+        Scope --> Exercises
+        Scope --> Profile
+        List -->|open timer| Detail
+        Detail -->|edit| Settings
+        Settings -->|save and pop to existing entry| Detail
+    end
 
-    subgraph ListFeature["features/workoutlist"]
-        List
-        ListRoute
-        ListVM
-        ListState[WorkoutListUiState.kt]
-        Card[components/WorkoutCard.kt]
+    subgraph Domain["Domain"]
+        Workouts["WorkoutRepository"]
+        Catalog["ExerciseRepository"]
+        Accounts["AuthRepository and ProfileRepository"]
+        Timer["WorkoutTimer"]
     end
-    subgraph DetailFeature["features/workoutdetail"]
-        Detail
-        DetailRoute
-        DetailVM
-        Snapshot
-        DetailState[WorkoutDetailUiState.kt]
-        Controls[components/TimerControls.kt]
-        Timer[timer/WorkoutTimer.kt]
-        subgraph DetailPlatform["platform"]
-            Audio
-            Observer
-        end
+
+    subgraph Data["Data and services"]
+        FirebaseWorkouts["FirebaseWorkoutRepository"]
+        Legacy["WorkoutStore · legacy SharedPreferences"]
+        Presets["Bundled workout presets"]
+        Firestore["Cloud Firestore"]
+        Cached["CachedExerciseRepository"]
+        Room["BoxingDatabase · Room"]
+        Remote["ExerciseRepositoryImpl"]
+        API["ExerciseApi · Retrofit and Gson"]
+        Wger["wger public catalog"]
+        Saved["SavedExercises"]
+        FirebaseAccounts["FirebaseAuthRepository and FirebaseProfileRepository"]
+        FirebaseAuth["Firebase Authentication"]
+        Photos["App-private profile photos"]
     end
-    subgraph SettingsFeature["features/workoutsettings"]
-        Settings
-        SettingsRoute
-        SettingsVM
-        SettingsState[WorkoutSettingsUiState.kt]
-        Duration[DurationInput.kt]
-    end
-    subgraph SharedData["data"]
-        Repository
-        Store
-    end
-    subgraph SharedModel["model"]
-        WorkoutModel[Workout.kt]
-    end
-    List --> Card
-    Detail --> Controls
-    DetailVM --> Timer
-    SettingsVM --> Duration
-    Repository --> WorkoutModel
-    Store --> WorkoutModel
+
+    DI["BoxingApplication starts Koin<br/>App, Firebase and Network modules"]
+    DI -.->|factory takes UID| FirebaseWorkouts
+    DI -.->|factory takes UID| Saved
+    DI -.-> Cached
+    DI -.-> FirebaseAccounts
+    ProfileTimers -->|shares account repository with| List & Detail & Settings
+    List -->|load, create, rename, delete| Workouts
+    Detail -->|observe workout by ID| Workouts
+    Settings -->|save validated draft| Workouts
+    Workouts -->|loaded list and local changes via StateFlow| List & Detail
+    Detail -->|calculate from session snapshot| Timer
+    Lifecycle["Activity lifecycle observer"] -->|pause on background stop| Detail
+    Detail -->|sound events collected by route| Audio["WorkoutSignal"]
+    Workouts --> FirebaseWorkouts
+    FirebaseWorkouts -->|read legacy changes for import| Legacy
+    FirebaseWorkouts -->|merge on load| Presets
+    FirebaseWorkouts <-->|fetch and write users/UID/timers| Firestore
+    Exercises --> Catalog --> Cached
+    Cached -->|persist online results or read cached catalog| Room
+    Cached --> Remote --> API --> Wger
+    Exercises -->|bookmark actions| Bookmarks
+    Bookmarks --> Saved
+    Saved <-->|observe and write bookmarkAccounts/UID/exercises| Firestore
+    Auth --> Accounts
+    Profile --> Accounts
+    Accounts --> FirebaseAccounts --> FirebaseAuth
+    FirebaseAccounts --> Photos

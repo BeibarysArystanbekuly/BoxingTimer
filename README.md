@@ -1,25 +1,225 @@
-TimerBoxing
+# TimerBoxing
 
-The app always uses the dark theme, regardless of the device appearance setting.
+TimerBoxing is an Android interval timer for boxing training. Create, rename,
+edit, or delete timers from **Workouts**. New custom timers start with four
+3-minute rounds, 1-minute rests between rounds, and zero preparation time
+(15 minutes total). **Browse > Exercises** opens the exercise catalog, and
+**Browse > Nearby gyms** opens a search in Google Maps or a browser. The app uses
+a dark theme.
 
-Use the purple **+** button above the Workouts navigation bar to create a named
-workout. New workouts start with four 3-minute rounds, 1-minute rests between
-rounds, and no preparation time (15 minutes total). Custom workouts and their
-settings are saved locally and remain available after restarting the app.
+## Build and run
+
+1. Open the repository in Android Studio with Android SDK 37 installed. Use an
+   emulator or device running Android 7.0 (API 24) or later. Use a Google Play
+   emulator image or a device with Google Play services when testing FCM.
+2. Set up Firebase as described below. Gradle already applies the Google Services
+   plugin and declares the Firebase dependencies.
+3. Sync Gradle, select the `app` run configuration and a device, then click **Run**.
+
+Run `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` for
+local checks. On Windows, use `.\gradlew.bat` in place of `./gradlew`.
 
 ## Firebase setup
 
-### Exercise library
+1. Use the Firebase project associated with `app/google-services.json` if you
+   have access, or register an Android app with package name
+   `com.example.timerboxing` in your own Firebase project. Download its config
+   as `app/google-services.json`. Use the project ID in that file for the steps
+   below. [Firebase Android setup](https://firebase.google.com/docs/android/setup)
+2. Enable **Authentication > Sign-in method > Email/Password**. The default
+   hosted handler supports profile email-change verification. Review the email
+   templates under **Authentication > Templates** if you customize the emails.
+3. Create the default Cloud Firestore database in production mode. Publish
+   [firestore.rules](firestore.rules) via the Console's Rules tab or run
+   `firebase deploy --only firestore:rules --project YOUR_PROJECT_ID` from
+   the repository root using an authenticated Firebase CLI. The rules cover
+   account timers, legacy notes, the FCM token field, and exercise bookmarks.
+   If the database also serves other apps, preserve their rules when merging.
+4. Enable Google Analytics for the project to receive app events. For push
+   delivery, use **Enable notifications** in Workouts on Android 13 and later,
+   then send a test notification from Firebase Console to the debug device token.
 
-Browse > Exercises uses wger's `exerciseinfo/` endpoint for English exercise names,
-instructions, muscle and equipment names, demonstration images, and technique notes.
-Tap a card to open its guide; Back returns to the list. Entries without an English
-name are omitted. Images and notes depend on contributor coverage, with explicit
-empty and image-error states. Source and license links appear in each guide.
-The exercise catalog does not supply workout-specific sets, reps, duration, or rest;
-the guide explains that these must come from the user's workout plan.
+### Timer sync
 
-### Profile editing
+`FirebaseWorkoutRepository` reads and writes timer definitions under
+`users/{uid}/timers/{workoutId}`. The workout list, detail, and settings share
+the signed-in account's repository. Loads merge Firebase documents with bundled
+presets. A saved document overrides its preset, and an empty document records a
+deletion and keeps that ID reserved. Create and save use Firestore transactions.
+The repository publishes the loaded list and acknowledged local changes through
+`StateFlow`. Changes made on another device appear on the next successful fetch,
+such as after reopening the app or retrying a load.
+
+On upgrade, custom timers and edited presets from the old SharedPreferences store
+are assigned to the first account that begins an import. The app only creates
+documents for missing IDs and marks the import complete after the writes succeed.
+An interrupted import can resume for that account without overwriting existing
+Firestore documents.
+
+Only timer definitions sync. Playback position, pause state, and the active
+session's settings snapshot live in the detail ViewModel. A preset edit applies
+to a running or paused session after reset or when starting a new session.
+
+To check sync, create and edit a timer on one device, then open Workouts on
+another device signed in to the same account. Delete the timer and reload the
+list on the other device. Sign in with a second account to check isolation.
+Inspect the timer document under the original UID in Firestore Console.
+
+## Exercise API setup
+
+**Browse > Exercises** fetches paginated exercise guides from wger using Retrofit
+and Gson at `https://wger.de/api/v2/exerciseinfo/`. The public catalog needs an
+internet connection and no wger account, API key, or local configuration.
+The app ships with the Android internet permission. Room caches the catalog after
+a successful load and provides it if a subsequent API request fails. To check
+this, load Exercises online, disconnect, then reopen the catalog. With a fresh
+install and no cached catalog, a failed request displays an error with Retry.
+[Public exercise endpoint](https://wger.de/api/v2/exerciseinfo/?limit=1)
+
+Guides show English names, instructions, muscles, equipment, and contributor
+images or notes when available. Source and license links appear in each guide.
+Exercise bookmarks are stored per account in
+`bookmarkAccounts/{uid}/exercises/{exerciseId}`. Nearby gym search uses an
+external map or browser and needs no Maps SDK key or location permission.
+
+## Architecture
+
+[Open the editable Mermaid diagram](design/architecture.mmd).
+
+Compose routes collect ViewModel state with lifecycle awareness and pass state
+and callbacks to screens. Koin wires ViewModels, repositories, Firebase clients,
+Room, and Retrofit. `BoxingApp` selects the authenticated graph by UID and
+shares the workout repository through `ProfileTimersViewModel`.
+`WorkoutDetailViewModel` owns the countdown and session snapshot, and
+`WorkoutDetailRoute` handles lifecycle and audio effects.
+
+### Package tree
+
+Production Kotlin source lives under `app/src/main/java/com/example/timerboxing/`.
+
+```text
+com.example.timerboxing/
+├── data/
+│   ├── analytics/
+│   │   └── FirebaseAppAnalytics.kt
+│   ├── local/
+│   │   └── BoxingDatabase.kt
+│   ├── remote/
+│   │   ├── ExerciseApi.kt
+│   │   ├── ExerciseDto.kt
+│   │   ├── NoteDto.kt
+│   │   ├── WorkoutPresets.kt
+│   │   └── WorkoutStore.kt
+│   └── repository/
+│       ├── CachedExerciseRepository.kt
+│       ├── ExerciseRepositoryImpl.kt
+│       ├── FirebaseAuthRepository.kt
+│       ├── FirebaseProfileRepository.kt
+│       ├── FirebaseWorkoutRepository.kt
+│       ├── NotesRepositoryImpl.kt
+│       ├── SavedExercises.kt
+│       └── WorkoutRepositoryImpl.kt
+├── di/
+│   ├── AppModule.kt
+│   ├── FirebaseModule.kt
+│   └── NetworkModule.kt
+├── domain/
+│   ├── analytics/
+│   │   └── AppAnalytics.kt
+│   ├── model/
+│   │   ├── Exercise.kt
+│   │   ├── Note.kt
+│   │   ├── Workout.kt
+│   │   └── WorkoutTimer.kt
+│   ├── repository/
+│   │   ├── AuthRepository.kt
+│   │   ├── ExerciseRepository.kt
+│   │   ├── NotesRepository.kt
+│   │   ├── ProfileRepository.kt
+│   │   └── WorkoutRepository.kt
+│   └── usecase/
+│       ├── FindLatestWorkoutCueUseCase.kt
+│       └── RenameWorkoutUseCase.kt
+├── notifications/
+│   ├── PushNotifications.kt
+│   ├── PushService.kt
+│   ├── PushTokens.kt
+│   └── PushTokenSync.kt
+├── presentation/
+│   ├── analytics/
+│   │   └── TrackScreenView.kt
+│   ├── auth/
+│   │   ├── AuthErrorMessage.kt
+│   │   ├── AuthScreen.kt
+│   │   └── AuthViewModel.kt
+│   ├── browse/
+│   │   └── BrowseScreen.kt
+│   ├── components/
+│   │   ├── ConfirmationDialog.kt
+│   │   ├── DesignComponents.kt
+│   │   ├── DesignPreviews.kt
+│   │   └── PreviewWorkouts.kt
+│   ├── exerciselist/
+│   │   ├── ExerciseDetailScreen.kt
+│   │   ├── ExerciseListRoute.kt
+│   │   ├── ExerciseListScreen.kt
+│   │   ├── ExerciseListViewModel.kt
+│   │   ├── SavedExercisesRoute.kt
+│   │   └── SavedExercisesViewModel.kt
+│   ├── format/
+│   │   └── DurationFormatter.kt
+│   ├── notes/
+│   │   ├── NotesRoute.kt
+│   │   ├── NotesScreen.kt
+│   │   ├── NotesUiState.kt
+│   │   └── NotesViewModel.kt
+│   ├── permission/
+│   │   └── NotificationPermission.kt
+│   ├── profile/
+│   │   ├── EditProfileRoute.kt
+│   │   ├── EditProfileScreen.kt
+│   │   ├── ProfileRoute.kt
+│   │   ├── ProfileScreen.kt
+│   │   └── ProfileViewModel.kt
+│   ├── workoutdetail/
+│   │   ├── components/
+│   │   │   └── TimerControls.kt
+│   │   ├── platform/
+│   │   │   ├── WorkoutLifecycleObserver.kt
+│   │   │   └── WorkoutSignal.kt
+│   │   ├── WorkoutDetailRoute.kt
+│   │   ├── WorkoutDetailScreen.kt
+│   │   ├── WorkoutDetailUiState.kt
+│   │   └── WorkoutDetailViewModel.kt
+│   ├── workoutlist/
+│   │   ├── components/
+│   │   │   └── WorkoutCard.kt
+│   │   ├── ProfileTimersViewModel.kt
+│   │   ├── WorkoutListRoute.kt
+│   │   ├── WorkoutListScreen.kt
+│   │   ├── WorkoutListUiState.kt
+│   │   └── WorkoutListViewModel.kt
+│   ├── workoutsettings/
+│   │   ├── DurationInput.kt
+│   │   ├── DurationPickerDialog.kt
+│   │   ├── WorkoutSettingsRoute.kt
+│   │   ├── WorkoutSettingsScreen.kt
+│   │   ├── WorkoutSettingsUiState.kt
+│   │   └── WorkoutSettingsViewModel.kt
+│   └── UiState.kt
+├── ui/
+│   └── theme/
+│       ├── Color.kt
+│       ├── Spacing.kt
+│       ├── Theme.kt
+│       └── Type.kt
+├── AppStrings.kt
+├── BoxingApp.kt
+├── BoxingApplication.kt
+└── MainActivity.kt
+```
+
+## Profile editing
 
 The Profile tab shows the photo, display name, and email, with settings and sign-out
 below. The pencil-labeled **Edit profile** button opens a separate page for changing
@@ -35,45 +235,48 @@ email changes only take effect after opening the verification link sent to the
 new address. Passwords are kept only in the open dialog, never saved in navigation
 state or written to Firestore. Returning to Profile refreshes the account.
 
-Required console setup (not performed by building the app):
+## Lifecycle and one-shot sound events
 
-1. Enable Authentication > Sign-in method > Email/Password if not already enabled.
-2. Review Authentication > Templates for verification emails. Firebase's default
-   hosted email handler is sufficient; no custom deep link is required.
+The monotonic clock origin, elapsed milliseconds, snapshot, and single ticker Job
+belong to `WorkoutDetailViewModel`. `onStart()` is idempotent while running.
+Reconnecting a Route only collects existing state; it never starts a ticker.
 
-Live checks: save a name and photo, restart the app, and confirm both persist.
-Sign in to another account and confirm the first account's photo is not shown.
-Try a wrong current password and confirm updates fail. Change email,
-open the link in the new mailbox, and sign in with the new address. Change the
-password and confirm the old password no longer works. Automated tests do not
-verify email delivery or the live Firebase project. No billing settings or
-cloud resources were changed for device-only photos.
+`WorkoutDetailRoute` registers `WorkoutLifecycleObserver` on the host Activity.
+ON_STOP pauses the timer unless `Activity.isChangingConfigurations` is true.
+Removing the observer during Route disposal does not pause or restart the timer.
+Back and Settings callbacks explicitly pause before navigation. Returning from the
+background or settings stays paused until Resume. Activity recreation retains the
+navigation entry's ViewModel; process-death restoration of a running session or
+unsaved draft is not promised. Persisted workout settings survive process death.
 
-The app includes Authentication, Firestore, Cloud Messaging, Analytics, and
-coroutines Play services support for `Task.await()`. The Google Services plugin
-is applied, and `app/google-services.json` matches `com.example.timerboxing`.
-Dependencies follow the [Firebase Android setup guide](https://firebase.google.com/docs/android/setup).
+Next is available while running or paused. It advances preparation to work, work
+to rest, or rest to the next round, and immediately runs the new phase. With zero
+rest it goes straight to the next round; skipping the final round finishes the
+workout. Manual and automatic transitions share a single beep for round start and
+a double beep for round end (including workout completion).
 
-Complete or verify these steps in the Firebase Console for the configured project:
+Sound is separate from UiState: `SharedFlow<WorkoutSoundEvent?>` retains at most
+one pending command with an ID and monotonic timestamp. With no subscriber, the
+latest command remains available for up to 1.5 seconds, allowing a short rotation
+gap. A newer command supersedes an older one; missed boundaries are deliberately
+coalesced into the latest beep rather than played as a burst. Boundary timestamps
+reflect when they happened, so a delayed tick cannot make an old beep fresh.
 
-1. Enable Google Analytics under Project settings > Integrations.
-2. Enable Authentication > Sign-in method > Email/Password.
-3. Create a Firestore database in production mode, choosing a location near your
-   users. Publish the per-user notes rules from `firestore.rules` in the Rules tab.
-4. Sync Gradle and run the app on a device with Google Play services. Check
-   Analytics for incoming events; reporting is not immediate.
+The STARTED Route calls `consumeSignal(event)` and then `WorkoutSignal.play()`
+synchronously on the main thread. Consumption clears the pending event before
+playback, preventing replay after reconnection or duplicate handling by collectors.
+Expired events are discarded. Pause, leaving the screen, and reset discard pending
+sound, preventing delayed background beeps. This is one playback command per
+accepted event, not a guarantee that muted or unavailable audio hardware plays it.
+`WorkoutSignal.kt` owns ToneGenerator; the Route owns its lifecycle and keep-screen-on.
 
-Local timer presets are not uploaded to Firestore. Notes and push token storage
-are described below. Console settings and Analytics event delivery must be
-verified against the live Firebase project.
-
-## SIS7 step 4: Firestore notes and live list
+## SIS7 step 4: Historical Firestore notes workflow
 
 The Workout notes entry was removed from the workouts screen; the notes implementation
 and existing stored notes remain. The following describes the earlier notes workflow.
 Add a training
 note, mark it done with the checkbox, or delete it. Notes are stored separately
-for each account at `users/{uid}/notes/{documentId}`; timer presets remain local.
+for each account at `users/{uid}/notes/{documentId}`.
 `NoteDto` holds the document ID and server-created timestamp. The repository
 observes snapshots ordered by `createdAt` descending and awaits each write.
 The domain `Note` stays independent of Firebase. The ViewModel uses `map`,
@@ -82,7 +285,7 @@ listener errors and a separate error for failed writes that preserves the draft.
 The listener switches with authentication and stops when the screen is no longer
 collected (after a five-second grace period).
 
-Before the live check, create the default Firestore database and publish
+For the historical workflow, create the default Firestore database and publish
 `firestore.rules` in Firebase Console. These rules restrict notes to their owner;
 the file is not deployed by building the app. If the project already has other
 rules, merge this notes match into them instead of replacing unrelated rules.
@@ -215,311 +418,4 @@ observed in DebugView. JVM tests check creation-event timing, the 50-character
 boundary, failed writes, and duplicate taps; they do not verify server delivery.
 The debug APK build, all 55 JVM tests, and Android lint passed on 1 December 2026.
 
-## Sign-up and login
-
-In Firebase Console, open Authentication, select Sign-in method, enable the
-Email/Password provider, and save. The Android configuration is in
-`app/google-services.json`. No Firestore database is needed for authentication.
-Firebase BoM 34.7.0 is used with this project's Kotlin 2.2 toolchain; the Auth
-SDK in BoM 35.2.0 requires newer Kotlin metadata support.
-
-Signed-out users see the login form and can switch to sign-up. Successful
-authentication opens the workouts screen. Firebase persists the session across
-app restarts; **Sign out** on the workout list returns to login and removes the
-authenticated navigation stack. Passwords are masked and are not saved in UI
-saved state. Workout data remains local to the device, not scoped to accounts.
-
-Run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest` for build and unit checks.
-For a live check, create an account, sign out, log in again, and restart the app
-to verify session restoration. Firebase Console's Authentication Users tab should
-show the account. `AuthViewModelTest` uses a fake repository; it does not create
-real Firebase accounts.
-
-## Nearby boxing gyms
-
-Select **Nearby gyms** on **Browse** to open the search in Google Maps or your browser. TimerBoxing needs no
-location permission, Google Cloud project, billing account, or API key for this feature.
-
-## MVVM architecture
-
-[design/architecture.mmd](design/architecture.mmd) is the editable Mermaid diagram.
-Routes connect Screens to ViewModels, which depend on domain repository interfaces.
-Data implementations use either the local workout Store or the wger exercise API.
-The original Timer / Profiles / Settings names correspond to WorkoutDetail /
-WorkoutList / WorkoutSettings in this project.
-
-Screens receive only immutable state and callbacks. Each feature's `*Route.kt`
-creates navigation-entry ViewModels and collects their public `StateFlow` using `collectAsStateWithLifecycle()`.
-Every ViewModel keeps its `MutableStateFlow` private and exposes read-only state.
-All UiState properties use `val`; Android effects and navigation stay outside Screens.
-
-| UiState | Fields |
-| --- | --- |
-| WorkoutListUiState | content: UiState<Workout>, searchQuery, sortOrder |
-| UiState<Exercise> | Loading, Success(items), Error(message) |
-| WorkoutDetailUiState | workout, phase, currentRound, remainingSeconds, isRunning, isLoading, error |
-| WorkoutSettingsUiState | draft, isLoading, isSaving, validationErrors, error |
-
-`WorkoutSortOrder` supports DEFAULT and NAME. `WorkoutPhase` distinguishes READY,
-PREPARATION, WORK, REST, and FINISHED. Pausing retains the phase with `isRunning = false`.
-Workout screens have loading/content/empty/error previews; absent workout IDs produce
-an empty detail/settings screen, and an unmatched search produces an empty list.
-
-### Project folders
-
-Kotlin source root: `app/src/main/java/com/example/timerboxing/`.
-The folder names match the Kotlin packages. This is one Android app module.
-
-```text
-com.example.timerboxing/
-├── MainActivity.kt
-├── BoxingApplication.kt
-├── BoxingApp.kt
-├── presentation/
-│   ├── UiState.kt
-│   ├── format/DurationFormatter.kt
-│   ├── exerciselist/
-│   │   ├── ExerciseListRoute.kt
-│   │   ├── ExerciseListScreen.kt
-│   │   └── ExerciseListViewModel.kt
-│   ├── workoutlist/
-│   │   ├── WorkoutListRoute.kt
-│   │   ├── WorkoutListScreen.kt
-│   │   ├── WorkoutListViewModel.kt
-│   │   ├── WorkoutListUiState.kt
-│   │   └── components/
-│   │       └── WorkoutCard.kt
-│   ├── workoutdetail/
-│   │   ├── WorkoutDetailRoute.kt
-│   │   ├── WorkoutDetailScreen.kt
-│   │   ├── WorkoutDetailViewModel.kt
-│   │   ├── WorkoutDetailUiState.kt
-│   │   ├── components/
-│   │   │   └── TimerControls.kt
-│   │   └── platform/
-│   │       ├── WorkoutSignal.kt
-│   │       └── WorkoutLifecycleObserver.kt
-│   └── workoutsettings/
-│       ├── WorkoutSettingsRoute.kt
-│       ├── WorkoutSettingsScreen.kt
-│       ├── WorkoutSettingsViewModel.kt
-│       ├── WorkoutSettingsUiState.kt
-│       └── DurationInput.kt
-├── domain/
-│   ├── model/
-│   │   ├── Workout.kt
-│   │   ├── WorkoutTimer.kt
-│   │   └── Exercise.kt
-│   └── repository/
-│       ├── WorkoutRepository.kt
-│       └── ExerciseRepository.kt
-├── data/
-│   ├── remote/
-│   │   ├── ExerciseApi.kt
-│   │   ├── ExerciseApiClient.kt
-│   │   ├── ExerciseDto.kt
-│   │   ├── WorkoutPresets.kt
-│   │   └── WorkoutStore.kt
-│   └── repository/
-│       ├── WorkoutRepositoryImpl.kt
-│       └── ExerciseRepositoryImpl.kt
-└── ui/
-    └── theme/
-        ├── Color.kt
-        ├── Theme.kt
-        ├── Type.kt
-        └── Spacing.kt
-```
-
-Each feature keeps its Screen, Route, ViewModel, and UiState together. The Screen
-displays state and calls callbacks. The Route connects it to the ViewModel and
-handles navigation and Android effects. The ViewModel owns state and actions.
-UiState files hold the immutable display models, including list sorting, detail
-phases, and the settings draft and field types.
-
-The list card and timer buttons live in `components/`, with their own previews.
-`domain/model/WorkoutTimer.kt` contains pure countdown calculations; detail's `platform/` contains
-sound playback and the Activity lifecycle observer. Settings keeps duration input
-parsing beside its ViewModel.
-
-`domain/model/Workout.kt` defines the workout data shared by the workout features.
-`data/` contains the repository that provides and updates that data and the
-Store that persists it. They stay outside feature folders because List, Detail,
-and Settings use the same workouts. `BoxingApplication` provides their shared
-repository instances; `BoxingApp` connects the workout and exercise destinations.
-`ui/theme/` supplies the shared appearance.
-
-The former `WorkoutRoutes.kt` is split into the three feature Route files.
-Tests remain under `app/src/test/java/com/example/timerboxing/` and import the
-new packages. The existing ViewModel test spans multiple features.
-
-### Repository, settings, and session parameters
-
-`BoxingApplication.kt` owns a shared `WorkoutRepository`. The repository owns the
-workout data, uses `WorkoutStore.kt` for SharedPreferences, simulates 500 ms request
-latency. The list ViewModel can simulate a loading error. Retry performs a normal request.
-
-### Exercise API
-
-Choose **Browse exercises** from the workout list to load the wger exercise catalog.
-Retrofit uses `https://wger.de/api/v2/` with Gson; `ExerciseRepositoryImpl` loads
-pages and maps DTOs into domain `Exercise` models. These are separate from local
-boxing workouts: the API does not supply timer rounds or durations. The current
-screen displays exercise IDs and muscle/equipment counts, not exercise names.
-`ExerciseListViewModel` exposes `UiState<Exercise>` with Loading, Success, and Error.
-The screen displays a spinner, list, or error with Retry. Domain code has no
-Android or Retrofit dependencies.
-
-### API verification - 10 November 2026
-
-The debug app was installed and tested on a Samsung SM-S936B. The exercise list
-loaded online. With Wi-Fi disabled and mobile data already off, reopening the
-screen and pressing Retry displayed a network error without crashing. Restoring
-Wi-Fi and pressing Retry loaded the list again. Original network settings were
-restored. App and test sources compile; the Gradle unit-test worker still fails
-to launch with `GradleWorkerMain`, so the new repository tests have not executed.
-
-`WorkoutSettingsViewModel.onFieldChange()` changes only its immutable
-`WorkoutSettingsDraft`. Invalid and partial input remains in the draft and is
-reported through `validationErrors`. `onSave()` validates again, creates a Workout,
-and calls `WorkoutRepository.save()` only if valid. Duplicate saves are blocked.
-A save failure keeps the draft and exposes an error; successful saving emits a
-separate acknowledged `savedEvents` event for navigation.
-
-`WorkoutRepository.observeWorkout(workoutId)` maps the repository StateFlow to the
-selected workout and suppresses unchanged emissions. `WorkoutDetailViewModel`
-observes it throughout its lifetime. `BoxingApp.kt` pops only the settings entry
-after saving, retaining the existing detail ViewModel instead of recreating it.
-
-Before a session starts, new parameters are displayed immediately. `onStart()`
-captures an immutable `sessionWorkout` snapshot. The entire current session,
-including paused/resumed rounds, uses this snapshot for durations, round counts,
-and alerts. New repository values are kept as `latestWorkout` and apply after
-`onStop()` resets the timer or after starting a new session from FINISHED.
-Resume means continuing the current session, not applying new settings.
-During a session, UiState.workout displays the snapshot so its totals match the clock.
-
-### Lifecycle and one-shot sound events
-
-The monotonic clock origin, elapsed milliseconds, snapshot, and single ticker Job
-belong to `WorkoutDetailViewModel`. `onStart()` is idempotent while running.
-Reconnecting a Route only collects existing state; it never starts a ticker.
-
-`WorkoutDetailRoute` registers `WorkoutLifecycleObserver` on the host Activity.
-ON_STOP pauses the timer unless `Activity.isChangingConfigurations` is true.
-Removing the observer during Route disposal does not pause or restart the timer.
-Back and Settings callbacks explicitly pause before navigation. Returning from the
-background or settings stays paused until Resume. Activity recreation retains the
-navigation entry's ViewModel; process-death restoration of a running session or
-unsaved draft is not promised. Persisted workout settings survive process death.
-
-Next is available while running or paused. It advances preparation to work, work
-to rest, or rest to the next round, and immediately runs the new phase. With zero
-rest it goes straight to the next round; skipping the final round finishes the
-workout. Manual and automatic transitions share a single beep for round start and
-a double beep for round end (including workout completion).
-
-Sound is separate from UiState: `SharedFlow<WorkoutSoundEvent?>` retains at most
-one pending command with an ID and monotonic timestamp. With no subscriber, the
-latest command remains available for up to 1.5 seconds, allowing a short rotation
-gap. A newer command supersedes an older one; missed boundaries are deliberately
-coalesced into the latest beep rather than played as a burst. Boundary timestamps
-reflect when they happened, so a delayed tick cannot make an old beep fresh.
-
-The STARTED Route calls `consumeSignal(event)` and then `WorkoutSignal.play()`
-synchronously on the main thread. Consumption clears the pending event before
-playback, preventing replay after reconnection or duplicate handling by collectors.
-Expired events are discarded. Pause, leaving the screen, and reset discard pending
-sound, preventing delayed background beeps. This is one playback command per
-accepted event, not a guarantee that muted or unavailable audio hardware plays it.
-`WorkoutSignal.kt` owns ToneGenerator; the Route owns its lifecycle and keep-screen-on.
-
-### Trace one click: search
-
-1. The search field in `WorkoutListScreen.kt` invokes its `onSearchChange` callback.
-2. `WorkoutListRoute` in `features/workoutlist/WorkoutListRoute.kt` wires that callback to
-   `WorkoutListViewModel.onSearchChange()` in `WorkoutListViewModel.kt`.
-3. `onSearchChange()` updates `searchQuery` through `copy()`, then
-   `updateResults()` filters the repository list and applies `sortOrder`.
-4. The ViewModel publishes the updated `WorkoutListUiState` through `uiState: StateFlow`.
-5. `WorkoutListRoute` collects it with `collectAsStateWithLifecycle()` and supplies
-   it to `WorkoutListScreen`.
-6. The screen shows matching workout cards or "No workouts match your search."
-
-### Verification
-
-Run `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`.
-`WorkoutViewModelTest.kt` covers draft isolation, invalid saves, failure recovery,
-updates to the existing detail ViewModel, active/paused session snapshots, reset
-and next-session adoption, configuration-stop handling, background pause, subscriber
-reconnection, signal expiry and duplicate consumption. JVM lifecycle tests simulate
-callbacks; they are not device rotation or audible playback tests.
-
-Codex ran the debug APK build, Android lint, and all 31 JVM tests successfully
-(15 ViewModel/repository/lifecycle/event tests plus 16 existing tests).
-The tests ran through JUnitCore with the freshly built Gradle runtime classpath
-because the Gradle test worker had failed to launch on this computer.
-
-### Folder refactor verification - 14 October 2026
-
-After reorganizing the packages, Codex built the debug APK and ran Android lint
-successfully. All 31 existing JVM tests passed through JUnitCore using the freshly
-exported Gradle runtime classpath. The normal Gradle test task still failed to
-launch its worker (`GradleWorkerMain`); it is not counted as a passing test run.
-Phone interactions were not repeated for this folder refactor.
-
-### My phone test - 13 October 2026
-
-The emulator was stuck, so I connected my Samsung phone (SM-S936B).
-Codex installed the latest debug build and checked that the app started.
-I tested the app on my phone and confirmed these results in the chat:
-
-- The timer keeps running when I rotate the phone.
-- When I go Home and return, the timer is paused.
-- Saving settings works. The paused session keeps its old settings, and the new
-  settings apply after reset.
-- The sound works without duplicate signals.
-
-My replies were "yes" for rotation and background pause, then "yes it works" for
-the settings/reset and sound checks. These are my manual test confirmations.
-Codex did not independently observe those interactions or hear the sound.
-
-### Why rotation keeps the timer
-
-Android recreates the Activity when I rotate the phone.
-The navigation entry keeps the same ViewModel, so the timer state stays there.
-The new Route collects that state instead of starting another countdown.
-The lifecycle observer skips the background pause when the Activity is changing
-configuration.
-
-Filter Logcat by `MainActivity`, `WorkoutDetailViewModel`, `WorkoutListViewModel`,
-and `WorkoutSettingsVM`. These log lifecycle methods and instance identities.
-Actual rotation Logcat output still needs to be added for SIS4. The phone test
-confirms the visible behavior, but it does not replace logs showing the Activity
-and ViewModel instance identities.
-
 AI assistance is documented in [AI_USAGE.md](AI_USAGE.md).
-
-TimerBoxing is a customizable boxing and interval training timer for Android. Users can create and save different training timers with their own round duration, rest duration, and number of rounds.
-
-Functionality
-Create a custom boxing timer.
-Set the duration of each round.
-Set the duration of each rest period.
-Set the total number of rounds.
-Save timer presets locally.
-View saved timer presets.
-Edit existing timer presets.
-Delete timer presets.
-Automatically switch between round and rest states.
-Display the remaining time during a workout.
-
-BUILD AND RUN
-Clone the repository or download the project.
-Open the project in Android Studio.
-Wait for Gradle synchronization to finish.
-Select an Android emulator or connect an Android device.
-Click the Run button in Android Studio.
-The application will build and launch on the selected device.
-            gradle-wrapper.jar
-            gradle-wrapper.properties
