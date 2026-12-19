@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.painterResource
 import com.example.timerboxing.R
+import com.example.timerboxing.domain.model.Workout
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.timerboxing.data.remote.workoutPresets
 import com.example.timerboxing.presentation.UiState
@@ -58,7 +60,15 @@ fun WorkoutListScreen(
     onDismissCreate: () -> Unit = {},
     onNewWorkoutNameChange: (String) -> Unit = {},
     onCreateWorkout: () -> Unit = {},
+    onRequestDelete: ((Int) -> Unit)? = null,
+    onDismissDelete: () -> Unit = {},
+    onDeleteWorkout: () -> Unit = {},
+    onRequestRename: ((Int) -> Unit)? = null,
+    onDismissRename: () -> Unit = {},
+    onRenameNameChange: (String) -> Unit = {},
+    onRenameWorkout: () -> Unit = {},
 ) {
+    var workoutOptions by remember { mutableStateOf<Workout?>(null) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -132,12 +142,114 @@ fun WorkoutListScreen(
                         }
                     }
                     items(content.items, key = { it.id }) { workout ->
-                        WorkoutCard(workout, onClick = { onWorkoutClick(workout.id) })
+                        WorkoutCard(
+                            workout,
+                            onClick = { onWorkoutClick(workout.id) },
+                            onLongClick = if (onRequestRename != null && onRequestDelete != null) {
+                                { workoutOptions = workout }
+                            } else null,
+                        )
                     }
                 }
             }
         }
     }
+    workoutOptions?.let { workout ->
+        AlertDialog(
+            onDismissRequest = { workoutOptions = null },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(workout.name, style = MaterialTheme.typography.titleLarge)
+                    Text("Choose an action", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            workoutOptions = null
+                            onRequestRename?.invoke(workout.id)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Rename workout")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            workoutOptions = null
+                            onRequestDelete?.invoke(workout.id)
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Delete workout")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { workoutOptions = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+
+    if (uiState.workoutToRename != null) {
+        AlertDialog(
+            onDismissRequest = onDismissRename,
+            title = { Text("Rename workout") },
+            text = {
+                OutlinedTextField(
+                    value = uiState.renameName,
+                    onValueChange = onRenameNameChange,
+                    label = { Text("Workout name") },
+                    singleLine = true,
+                    enabled = !uiState.isRenaming,
+                    isError = uiState.renameError != null,
+                    supportingText = uiState.renameError?.let { message -> { Text(message) } },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = onRenameWorkout,
+                    enabled = !uiState.isRenaming && uiState.renameName.isNotBlank(),
+                ) { Text(if (uiState.isRenaming) "Renaming…" else "Rename") }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissRename, enabled = !uiState.isRenaming) { Text("Cancel") }
+            },
+        )
+    }
+
+    uiState.workoutToDelete?.let { workout ->
+        AlertDialog(
+            onDismissRequest = onDismissDelete,
+            title = { Text("Delete workout?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    Text("Delete \"${workout.name}\"?")
+                    uiState.deleteError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onDeleteWorkout, enabled = !uiState.isDeleting) {
+                    Text(if (uiState.isDeleting) "Deleting…" else "Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDelete, enabled = !uiState.isDeleting) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+
     if (uiState.isCreateDialogOpen) {
         AlertDialog(
             onDismissRequest = onDismissCreate,

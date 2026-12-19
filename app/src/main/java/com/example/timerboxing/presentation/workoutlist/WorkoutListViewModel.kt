@@ -73,6 +73,80 @@ class WorkoutListViewModel(private val repository: WorkoutRepository) : ViewMode
         }
     }
 
+    fun onRequestRename(workoutId: Int) {
+        val workout = repository.workouts.value.find { it.id == workoutId } ?: return
+        _uiState.update {
+            if (it.isRenaming) it else it.copy(
+                workoutToRename = workoutId, renameName = workout.name, renameError = null,
+            )
+        }
+    }
+
+    fun onDismissRename() {
+        _uiState.update {
+            if (it.isRenaming) it else it.copy(workoutToRename = null, renameError = null)
+        }
+    }
+
+    fun onRenameNameChange(name: String) {
+        _uiState.update { it.copy(renameName = name, renameError = null) }
+    }
+
+    fun onRenameWorkout() {
+        val state = _uiState.value
+        val id = state.workoutToRename ?: return
+        val name = state.renameName.trim()
+        if (state.isRenaming || name.isEmpty()) return
+        _uiState.update { it.copy(isRenaming = true, renameError = null) }
+        viewModelScope.launch {
+            try {
+                val workout = checkNotNull(repository.workouts.value.find { it.id == id })
+                if (workout.name != name) repository.save(workout.copy(name = name))
+                _uiState.update { it.copy(isRenaming = false, workoutToRename = null) }
+                updateResults()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                _uiState.update {
+                    it.copy(isRenaming = false, renameError = "Could not rename workout. Please try again.")
+                }
+            }
+        }
+    }
+
+    fun onRequestDelete(workoutId: Int) {
+        val workout = repository.workouts.value.find { it.id == workoutId } ?: return
+        _uiState.update {
+            if (it.isDeleting) it else it.copy(workoutToDelete = workout, deleteError = null)
+        }
+    }
+
+    fun onDismissDelete() {
+        _uiState.update {
+            if (it.isDeleting) it else it.copy(workoutToDelete = null, deleteError = null)
+        }
+    }
+
+    fun onDeleteWorkout() {
+        val state = _uiState.value
+        val workout = state.workoutToDelete ?: return
+        if (state.isDeleting) return
+        _uiState.update { it.copy(isDeleting = true, deleteError = null) }
+        viewModelScope.launch {
+            try {
+                repository.delete(workout.id)
+                _uiState.update { it.copy(isDeleting = false, workoutToDelete = null) }
+                updateResults()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (exception: Exception) {
+                _uiState.update {
+                    it.copy(isDeleting = false, deleteError = "Could not delete workout. Please try again.")
+                }
+            }
+        }
+    }
+
     fun onSimulateError() = load(true)
 
     private fun load(simulateError: Boolean) {

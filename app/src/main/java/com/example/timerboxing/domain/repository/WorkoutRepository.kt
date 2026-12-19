@@ -16,5 +16,7 @@ interface WorkoutRepository {
         save(Workout(id, name, "Custom", 4, 180, 60))
     }
 
+    suspend fun delete(workoutId: Int) { error("Workout deletion is unavailable.") }
+
     suspend fun save(workout: Workout)
 }

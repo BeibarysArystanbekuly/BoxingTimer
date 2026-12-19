@@ -13,4 +13,11 @@ data class WorkoutListUiState(
     val newWorkoutName: String = "",
     val isCreating: Boolean = false,
     val createError: String? = null,
+    val workoutToDelete: Workout? = null,
+    val isDeleting: Boolean = false,
+    val deleteError: String? = null,
+    val workoutToRename: Int? = null,
+    val renameName: String = "",
+    val isRenaming: Boolean = false,
+    val renameError: String? = null,
 )

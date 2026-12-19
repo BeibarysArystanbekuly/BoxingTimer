@@ -43,8 +43,11 @@ internal class FirebaseWorkoutRepository(
             withContext(Dispatchers.IO) { store.finishImport() }
         }
 
-        val saved = timers.get().await().documents.mapNotNull { it.toWorkout() }
-        (workoutPresets + saved).associateBy { it.id }.values.sortedBy { it.id }
+        val documents = timers.get().await().documents
+        val removedIds = documents.filter { it.data?.isEmpty() == true }.map { it.id }.toSet()
+        val saved = documents.mapNotNull { it.toWorkout() }
+        (workoutPresets.filterNot { it.id.toString() in removedIds } + saved)
+            .associateBy { it.id }.values.sortedBy { it.id }
             .also { items.value = it }
     }
 
@@ -68,8 +71,18 @@ internal class FirebaseWorkoutRepository(
     }
 
     override suspend fun save(workout: Workout) = mutex.withLock {
-        timers.document(workout.id.toString()).set(workout.toFields()).await()
+        val document = timers.document(workout.id.toString())
+        db.runTransaction { transaction ->
+            check(transaction.get(document).data?.isEmpty() != true) { "This workout was deleted." }
+            transaction.set(document, workout.toFields())
+        }.await()
         items.value = (items.value.filterNot { it.id == workout.id } + workout).sortedBy { it.id }
+    }
+
+    override suspend fun delete(workoutId: Int) = mutex.withLock {
+        // Keep the ID reserved and suppress the built-in preset on future loads.
+        timers.document(workoutId.toString()).set(emptyMap<String, Any>()).await()
+        items.value = items.value.filterNot { it.id == workoutId }
     }
 
     private fun Workout.toFields() = mapOf(

@@ -22,5 +22,12 @@ fun WorkoutListRoute(
         onDismissCreate = model::onDismissCreate,
         onNewWorkoutNameChange = model::onNewWorkoutNameChange,
         onCreateWorkout = model::onCreateWorkout,
+        onRequestDelete = model::onRequestDelete,
+        onDismissDelete = model::onDismissDelete,
+        onDeleteWorkout = model::onDeleteWorkout,
+        onRequestRename = model::onRequestRename,
+        onDismissRename = model::onDismissRename,
+        onRenameNameChange = model::onRenameNameChange,
+        onRenameWorkout = model::onRenameWorkout,
     )
 }
