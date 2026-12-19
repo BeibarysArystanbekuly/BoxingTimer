@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.repository.WorkoutRepository
+import com.example.timerboxing.domain.usecase.RenameWorkoutUseCase
 import com.example.timerboxing.presentation.UiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -28,6 +29,7 @@ class WorkoutListViewModel(
         },
     )
     val uiState: StateFlow<WorkoutListUiState> = _uiState.asStateFlow()
+    private val renameWorkout = RenameWorkoutUseCase(repository)
     private var loadJob: Job? = null
 
     init {
@@ -113,8 +115,7 @@ class WorkoutListViewModel(
         _uiState.update { it.copy(isRenaming = true, renameError = null) }
         viewModelScope.launch {
             try {
-                val workout = checkNotNull(repository.workouts.value.find { it.id == id })
-                if (workout.name != name) repository.save(workout.copy(name = name))
+                renameWorkout(id, name)
                 _uiState.update { it.copy(isRenaming = false, workoutToRename = null) }
                 updateResults()
             } catch (cancelled: CancellationException) {

@@ -11,6 +11,7 @@ import com.example.timerboxing.domain.model.nextPhaseElapsedMillis
 import com.example.timerboxing.domain.model.soundsAt
 import com.example.timerboxing.domain.model.timerReading
 import com.example.timerboxing.domain.repository.WorkoutRepository
+import com.example.timerboxing.domain.usecase.FindLatestWorkoutCueUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -47,6 +48,7 @@ class WorkoutDetailViewModel(
     private var ticker: Job? = null
     private var loadJob: Job? = null
     private var clockOriginMillis = 0L
+    private val findLatestWorkoutCue = FindLatestWorkoutCueUseCase()
 
     init {
         Log.d("WorkoutDetailViewModel", "init ${System.identityHashCode(this)}")
@@ -187,17 +189,10 @@ class WorkoutDetailViewModel(
     private fun updateElapsed() {
         val workout = sessionWorkout ?: return
         if (!_uiState.value.isRunning) return
-        val previousSecond = (elapsedMillis / 1000L).toInt()
+        val previousElapsedMillis = elapsedMillis
         elapsedMillis = (clock() - clockOriginMillis).coerceIn(0L, workout.totalSeconds * 1000L)
-        val currentSecond = (elapsedMillis / 1000L).toInt()
-        if (currentSecond > previousSecond) {
-            for (signalSecond in currentSecond downTo previousSecond + 1) {
-                val sounds = workout.soundsAt(signalSecond)
-                if (sounds.isNotEmpty()) {
-                    emitSignal(sounds, clockOriginMillis + signalSecond * 1000L)
-                    break
-                }
-            }
+        findLatestWorkoutCue(workout, previousElapsedMillis, elapsedMillis)?.let { cue ->
+            emitSignal(cue.sounds, clockOriginMillis + cue.elapsedSecond * 1000L)
         }
         publishReading(workout, running = true)
     }
