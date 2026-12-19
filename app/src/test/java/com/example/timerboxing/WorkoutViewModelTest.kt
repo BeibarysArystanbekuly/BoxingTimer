@@ -2,11 +2,11 @@ package com.example.timerboxing
 
 import com.example.timerboxing.data.repository.WorkoutRepositoryImpl
 import com.example.timerboxing.domain.model.Workout
+import com.example.timerboxing.domain.model.WorkoutSound
 import com.example.timerboxing.domain.repository.WorkoutRepository
 import com.example.timerboxing.presentation.UiState
 import com.example.timerboxing.presentation.workoutdetail.WorkoutDetailViewModel
 import com.example.timerboxing.presentation.workoutdetail.WorkoutPhase
-import com.example.timerboxing.presentation.workoutdetail.WorkoutSound
 import com.example.timerboxing.presentation.workoutdetail.platform.WorkoutLifecycleObserver
 import com.example.timerboxing.presentation.workoutlist.WorkoutListViewModel
 import com.example.timerboxing.presentation.workoutlist.WorkoutSortOrder
@@ -274,7 +274,7 @@ class WorkoutViewModelTest {
             val sounds = mutableListOf<WorkoutSound>()
             val subscription = backgroundScope.launch {
                 model.signals.collect { event ->
-                    if (event != null && model.consumeSignal(event)) sounds.add(event.sound)
+                    if (event != null && model.consumeSignal(event)) sounds.addAll(event.sounds)
                 }
             }
             runCurrent()
@@ -306,14 +306,13 @@ class WorkoutViewModelTest {
             assertFalse(model.uiState.value.isRunning)
             model.onNext()
             runCurrent()
-            assertEquals(listOf(WorkoutSound.ROUND_START, WorkoutSound.ROUND_END,
-                WorkoutSound.ROUND_START, WorkoutSound.ROUND_END), sounds)
+            assertEquals(List(4) { WorkoutSound.BELL }, sounds)
             subscription.cancel()
         }
     }
 
     @Test
-    fun nextSkipsPreparationAndZeroRestWithRoundStartSound() = runTest(dispatcher) {
+    fun nextSkipsPreparationAndZeroRestWithBell() = runTest(dispatcher) {
         val prepared = workout.copy(prepareSeconds = 5, restSeconds = 0)
         val repository = WorkoutRepositoryImpl({ listOf(prepared) }, {}, 0L, dispatcher)
         val model = detail(repository)
@@ -324,38 +323,38 @@ class WorkoutViewModelTest {
         model.onStart()
         assertEquals(WorkoutPhase.PREPARATION, model.uiState.value.phase)
         assertEquals(prepared.prepareSeconds, model.uiState.value.remainingSeconds)
+        assertTrue(model.signals.replayCache.none { it != null })
         model.onPause()
         assertTrue(model.uiState.value.hasActiveSession)
         model.onNext()
         assertEquals(WorkoutPhase.WORK, model.uiState.value.phase)
         assertEquals(1, model.uiState.value.currentRound)
-        assertEquals(WorkoutSound.ROUND_START, model.signals.replayCache.last()?.sound)
+        assertEquals(listOf(WorkoutSound.BELL), model.signals.replayCache.last()?.sounds)
         assertTrue(model.uiState.value.isRunning)
         model.onNext()
         assertEquals(WorkoutPhase.WORK, model.uiState.value.phase)
         assertEquals(2, model.uiState.value.currentRound)
-        assertEquals(WorkoutSound.ROUND_START, model.signals.replayCache.last()?.sound)
+        assertEquals(listOf(WorkoutSound.BELL), model.signals.replayCache.last()?.sounds)
         model.onStop()
         assertEquals(prepared.workSeconds, model.uiState.value.remainingSeconds)
         assertFalse(model.uiState.value.hasActiveSession)
     }
 
     @Test
-    fun automaticTransitionsUseMatchingRoundSounds() = runTest(dispatcher) {
+    fun automaticTransitionsRingTheBell() = runTest(dispatcher) {
         val model = detail()
         advanceUntilIdle()
         val sounds = mutableListOf<WorkoutSound>()
         backgroundScope.launch {
             model.signals.collect { event ->
-                if (event != null && model.consumeSignal(event)) sounds.add(event.sound)
+                if (event != null && model.consumeSignal(event)) sounds.addAll(event.sounds)
             }
         }
         runCurrent()
         model.onStart()
         advanceTimeBy(8000.milliseconds)
         runCurrent()
-        assertEquals(listOf(WorkoutSound.ROUND_START, WorkoutSound.ROUND_END,
-            WorkoutSound.ROUND_START, WorkoutSound.ROUND_END), sounds)
+        assertEquals(List(4) { WorkoutSound.BELL }, sounds)
         assertEquals(WorkoutPhase.FINISHED, model.uiState.value.phase)
     }
 

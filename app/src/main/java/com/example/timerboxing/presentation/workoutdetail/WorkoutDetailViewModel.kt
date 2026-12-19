@@ -6,8 +6,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.model.Workout
+import com.example.timerboxing.domain.model.WorkoutSound
 import com.example.timerboxing.domain.model.nextPhaseElapsedMillis
-import com.example.timerboxing.domain.model.shouldSignal
+import com.example.timerboxing.domain.model.soundsAt
 import com.example.timerboxing.domain.model.timerReading
 import com.example.timerboxing.domain.repository.WorkoutRepository
 import kotlinx.coroutines.CancellationException
@@ -23,9 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class WorkoutSound { ROUND_START, ROUND_END, ALERT }
-
-data class WorkoutSoundEvent(val id: Long, val createdAtMillis: Long, val sound: WorkoutSound)
+data class WorkoutSoundEvent(val id: Long, val createdAtMillis: Long, val sounds: List<WorkoutSound>)
 
 class WorkoutDetailViewModel(
     private val repository: WorkoutRepository,
@@ -98,7 +97,7 @@ class WorkoutDetailViewModel(
         val workout = sessionWorkout ?: return
         clockOriginMillis = clock() - elapsedMillis
         publishReading(workout, running = true)
-        if (newSession && workout.shouldSignal(0)) emitSignal(workout, 0)
+        if (newSession) emitSignal(workout.soundsAt(0))
         startTicker()
     }
 
@@ -140,7 +139,7 @@ class WorkoutDetailViewModel(
         clockOriginMillis = clock() - elapsedMillis
         clearSignal()
         publishReading(workout, running = true)
-        emitSignal(workout, (elapsedMillis / 1000L).toInt())
+        emitSignal(workout.soundsAt((elapsedMillis / 1000L).toInt()))
         startTicker()
     }
 
@@ -151,15 +150,9 @@ class WorkoutDetailViewModel(
         return isFresh
     }
 
-    private fun emitSignal(workout: Workout, elapsedSeconds: Int, createdAtMillis: Long = clock()) {
-        val reading = workout.timerReading(elapsedSeconds * 1000L)
-        val sound = when {
-            reading.isFinished -> WorkoutSound.ROUND_END
-            reading.isRest && reading.remainingSeconds == workout.restSeconds -> WorkoutSound.ROUND_END
-            !reading.isRest && !reading.isPreparing && reading.remainingSeconds == workout.workSeconds -> WorkoutSound.ROUND_START
-            else -> WorkoutSound.ALERT
-        }
-        val event = WorkoutSoundEvent(++nextSignalId, createdAtMillis, sound)
+    private fun emitSignal(sounds: List<WorkoutSound>, createdAtMillis: Long = clock()) {
+        if (sounds.isEmpty()) return
+        val event = WorkoutSoundEvent(++nextSignalId, createdAtMillis, sounds)
         pendingSignal = event
         _signals.tryEmit(event)
     }
@@ -198,8 +191,12 @@ class WorkoutDetailViewModel(
         elapsedMillis = (clock() - clockOriginMillis).coerceIn(0L, workout.totalSeconds * 1000L)
         val currentSecond = (elapsedMillis / 1000L).toInt()
         if (currentSecond > previousSecond) {
-            (currentSecond downTo previousSecond + 1).firstOrNull(workout::shouldSignal)?.let { signalSecond ->
-                emitSignal(workout, signalSecond, clockOriginMillis + signalSecond * 1000L)
+            for (signalSecond in currentSecond downTo previousSecond + 1) {
+                val sounds = workout.soundsAt(signalSecond)
+                if (sounds.isNotEmpty()) {
+                    emitSignal(sounds, clockOriginMillis + signalSecond * 1000L)
+                    break
+                }
             }
         }
         publishReading(workout, running = true)

@@ -39,26 +39,39 @@ fun WorkoutDetailRoute(
     }
     val view = LocalView.current
     val hostLifecycleOwner = activity as? androidx.lifecycle.LifecycleOwner ?: lifecycleOwner
-    val playSignal = rememberWorkoutSignal()
+    val workoutSignal = rememberWorkoutSignal()
     DisposableEffect(view, state.isRunning) {
         val previous = view.keepScreenOn
         if (state.isRunning) view.keepScreenOn = true
         onDispose { view.keepScreenOn = previous }
     }
-    DisposableEffect(hostLifecycleOwner, activity, model) {
+    DisposableEffect(hostLifecycleOwner, activity, model, workoutSignal) {
         val observer = WorkoutLifecycleObserver(
             isChangingConfigurations = { activity?.isChangingConfigurations == true },
-            onBackground = model::onPause
+            onBackground = {
+                model.onPause()
+                workoutSignal?.stopAll()
+            }
         )
         hostLifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             hostLifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
-    LaunchedEffect(model, lifecycleOwner, playSignal) {
+    LaunchedEffect(workoutSignal, model, state.isRunning, state.phase) {
+        val timer = model.uiState.value
+        if (timer.phase == WorkoutPhase.PREPARATION ||
+            (!timer.isRunning && timer.phase != WorkoutPhase.FINISHED)
+        ) {
+            workoutSignal?.stopAll()
+        }
+    }
+    LaunchedEffect(model, lifecycleOwner, workoutSignal) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             model.signals.collect { event ->
-                if (event != null && model.consumeSignal(event)) playSignal(event.sound)
+                if (event != null && model.consumeSignal(event)) {
+                    event.sounds.forEach { workoutSignal?.play(it) }
+                }
             }
         }
     }

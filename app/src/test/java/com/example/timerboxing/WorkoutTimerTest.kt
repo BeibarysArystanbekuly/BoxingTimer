@@ -3,8 +3,11 @@ package com.example.timerboxing
 import com.example.timerboxing.domain.model.Workout
 import com.example.timerboxing.domain.model.TimerReading
 import com.example.timerboxing.domain.model.nextPhaseElapsedMillis
-import com.example.timerboxing.domain.model.shouldAlert
-import com.example.timerboxing.domain.model.shouldSignal
+import com.example.timerboxing.domain.model.WorkoutSound.BELL
+import com.example.timerboxing.domain.model.WorkoutSound.PERIODIC_ALERT
+import com.example.timerboxing.domain.model.WorkoutSound.REST_WARNING
+import com.example.timerboxing.domain.model.WorkoutSound.ROUND_WARNING
+import com.example.timerboxing.domain.model.soundsAt
 import com.example.timerboxing.domain.model.timerReading
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,32 +19,30 @@ class WorkoutTimerTest {
 
     @Test
     fun signalsWorkRestAndCompletionWithoutConfiguredWarnings() {
-        assertTrue(workout.shouldSignal(0))
-        assertFalse(workout.shouldSignal(1))
-        assertTrue(workout.shouldSignal(3))
-        assertTrue(workout.shouldSignal(5))
-        assertTrue(workout.shouldSignal(8))
-        assertFalse(workout.shouldSignal(9))
+        assertEquals(listOf(BELL), workout.soundsAt(0))
+        assertTrue(workout.soundsAt(1).isEmpty())
+        assertEquals(listOf(BELL), workout.soundsAt(3))
+        assertEquals(listOf(BELL), workout.soundsAt(5))
+        assertEquals(listOf(BELL), workout.soundsAt(8))
+        assertTrue(workout.soundsAt(9).isEmpty())
     }
 
     @Test
-    fun signalsAfterPreparationAndAtZeroRestRoundBoundaries() {
+    fun preparationIsSilentAndBellRingsAtZeroRestRoundBoundaries() {
         val prepared = workout.copy(prepareSeconds = 5, restSeconds = 0)
-        assertFalse(prepared.shouldSignal(0))
-        assertFalse(prepared.shouldSignal(4))
-        assertTrue(prepared.shouldSignal(5))
-        assertTrue(prepared.shouldSignal(8))
-        assertTrue(prepared.shouldSignal(11))
+        assertTrue((0 until prepared.prepareSeconds).all { prepared.soundsAt(it).isEmpty() })
+        assertEquals(listOf(BELL), prepared.soundsAt(5))
+        assertEquals(listOf(BELL), prepared.soundsAt(8))
+        assertEquals(listOf(BELL), prepared.soundsAt(11))
     }
 
     @Test
     fun signalsWarningsIncludingFullRoundDurationAtStartup() {
         val alerts = workout.copy(workSeconds = 30, roundWarningSeconds = 30,
             periodicAlertSeconds = 10)
-        assertTrue(alerts.shouldAlert(0))
-        assertTrue(alerts.shouldSignal(0))
-        assertTrue(alerts.shouldSignal(10))
-        assertFalse(alerts.shouldSignal(11))
+        assertEquals(listOf(BELL, ROUND_WARNING), alerts.soundsAt(0))
+        assertEquals(listOf(PERIODIC_ALERT), alerts.soundsAt(10))
+        assertTrue(alerts.soundsAt(11).isEmpty())
     }
 
     @Test
@@ -59,14 +60,27 @@ class WorkoutTimerTest {
     fun alertsRespectConfiguredRoundAndRestThresholds() {
         val alerts = workout.copy(workSeconds = 30, restSeconds = 15,
             roundWarningSeconds = 5, periodicAlertSeconds = 10, restWarningEnabled = true)
-        assertFalse(alerts.shouldAlert(0))
-        assertTrue(alerts.shouldAlert(10))
-        assertTrue(alerts.shouldAlert(25))
-        assertTrue(alerts.shouldAlert(35))
-        assertFalse(alerts.shouldAlert(36))
-        assertFalse(alerts.shouldAlert(alerts.totalSeconds))
-        assertFalse(alerts.copy(roundWarningSeconds = 0, periodicAlertSeconds = 0,
-            restWarningEnabled = false).shouldAlert(10))
+        assertEquals(listOf(BELL), alerts.soundsAt(0))
+        assertEquals(listOf(PERIODIC_ALERT), alerts.soundsAt(10))
+        assertEquals(listOf(ROUND_WARNING), alerts.soundsAt(25))
+        assertEquals(listOf(REST_WARNING), alerts.soundsAt(35))
+        assertTrue(alerts.soundsAt(36).isEmpty())
+        assertEquals(listOf(BELL), alerts.soundsAt(alerts.totalSeconds))
+
+        val disabled = alerts.copy(roundWarningSeconds = 0, periodicAlertSeconds = 0,
+            restWarningEnabled = false)
+        assertTrue(disabled.soundsAt(10).isEmpty())
+        assertTrue(disabled.soundsAt(25).isEmpty())
+        assertTrue(disabled.soundsAt(35).isEmpty())
+    }
+
+    @Test
+    fun keepsBothCuesWhenTheirTimesCoincide() {
+        val alerts = workout.copy(workSeconds = 30, restSeconds = 10,
+            roundWarningSeconds = 10, periodicAlertSeconds = 10, restWarningEnabled = true)
+        assertEquals(listOf(ROUND_WARNING, PERIODIC_ALERT), alerts.soundsAt(20))
+        assertEquals(listOf(BELL, REST_WARNING), alerts.soundsAt(30))
+        assertTrue(alerts.soundsAt(31).isEmpty())
     }
 
     @Test

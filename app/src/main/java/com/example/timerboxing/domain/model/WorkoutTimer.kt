@@ -34,20 +34,36 @@ fun Workout.timerReading(elapsedMillis: Long): TimerReading {
     return TimerReading(round, remaining, isRest)
 }
 
-fun Workout.shouldAlert(elapsedSeconds: Int): Boolean {
-    val reading = timerReading(elapsedSeconds * 1000L)
-    if (reading.isFinished || reading.isPreparing) return false
-    if (reading.isRest) return restWarningEnabled && reading.remainingSeconds == 10
-    val secondsIntoRound = workSeconds - reading.remainingSeconds
-    return (roundWarningSeconds > 0 && reading.remainingSeconds == roundWarningSeconds) ||
-        (periodicAlertSeconds > 0 && secondsIntoRound > 0 && secondsIntoRound % periodicAlertSeconds == 0)
-}
+enum class WorkoutSound { BELL, ROUND_WARNING, REST_WARNING, PERIODIC_ALERT }
 
-fun Workout.shouldSignal(elapsedSeconds: Int): Boolean {
-    if (elapsedSeconds < 0 || elapsedSeconds > totalSeconds) return false
-    if (elapsedSeconds == totalSeconds) return true
-    if (shouldAlert(elapsedSeconds)) return true
-    if (elapsedSeconds < prepareSeconds) return false
-    val secondsInCycle = (elapsedSeconds - prepareSeconds) % (workSeconds + restSeconds)
-    return secondsInCycle == 0 || secondsInCycle == workSeconds
+fun Workout.soundsAt(elapsedSeconds: Int): List<WorkoutSound> {
+    if (elapsedSeconds !in 0..totalSeconds) return emptyList()
+    val reading = timerReading(elapsedSeconds * 1000L)
+    if (reading.isPreparing) return emptyList()
+    if (reading.isFinished) return listOf(WorkoutSound.BELL)
+
+    return buildList {
+        val isPhaseStart = if (reading.isRest) {
+            reading.remainingSeconds == restSeconds
+        } else {
+            reading.remainingSeconds == workSeconds
+        }
+        if (isPhaseStart) add(WorkoutSound.BELL)
+
+        if (reading.isRest) {
+            if (restWarningEnabled && reading.remainingSeconds == 10) {
+                add(WorkoutSound.REST_WARNING)
+            }
+        } else {
+            if (roundWarningSeconds > 0 && reading.remainingSeconds == roundWarningSeconds) {
+                add(WorkoutSound.ROUND_WARNING)
+            }
+            val secondsIntoRound = workSeconds - reading.remainingSeconds
+            if (periodicAlertSeconds > 0 && secondsIntoRound > 0 &&
+                secondsIntoRound % periodicAlertSeconds == 0
+            ) {
+                add(WorkoutSound.PERIODIC_ALERT)
+            }
+        }
+    }
 }
