@@ -1,6 +1,15 @@
 package com.example.timerboxing.presentation.workoutdetail
 
+import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.sizeIn
@@ -88,7 +97,15 @@ fun WorkoutDetailScreen(
     val workout = uiState.workout
     val isFinished = uiState.phase == WorkoutPhase.FINISHED
     val isRunning = uiState.isRunning
-    val hasStarted = uiState.phase != WorkoutPhase.READY
+    val isPaused = uiState.hasActiveSession && !isRunning
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val phaseLabel = when (uiState.phase) {
+        WorkoutPhase.READY -> "READY"
+        WorkoutPhase.PREPARATION -> "PREPARATION"
+        WorkoutPhase.WORK -> "WORK"
+        WorkoutPhase.REST -> "REST"
+        WorkoutPhase.FINISHED -> "FINISHED"
+    }
     val settingsLocked = uiState.hasActiveSession
     var settingsNotice by remember(workout?.id, settingsLocked) { mutableStateOf(0) }
     LaunchedEffect(settingsNotice) {
@@ -113,6 +130,9 @@ fun WorkoutDetailScreen(
         else colors.surfaceContainerHighest
     val phaseBackground = if (phaseColorsActive) lerp(backgroundColor, Color.Black, 0.48f)
         else colors.primaryContainer
+    val openWorkoutSettings: () -> Unit = {
+        if (settingsLocked) settingsNotice++ else onSettings()
+    }
     val pressColor = if (isRoundWarning || foregroundColor == Color.Black) Color.Black else Color.White
     CompositionLocalProvider(
         LocalRippleConfiguration provides RippleConfiguration(
@@ -121,6 +141,29 @@ fun WorkoutDetailScreen(
                 hoveredAlpha = 0.08f, pressedAlpha = 0.24f),
         ),
     ) {
+        if (isLandscape && workout != null && !uiState.isLoading && uiState.error == null) {
+            LandscapeWorkoutTimer(
+                workout = workout,
+                uiState = uiState,
+                phaseLabel = phaseLabel,
+                backgroundColor = backgroundColor,
+                foregroundColor = when {
+                    isRoundWarning -> Color.Black
+                    phaseColorsActive -> Color.White
+                    else -> foregroundColor
+                },
+                workouts = if (settingsLocked) emptyList() else workouts,
+                onWorkoutSelected = onWorkoutSelected,
+                onBack = onBack,
+                onSettings = openWorkoutSettings,
+                showSettingsNotice = settingsNotice > 0,
+                onPlayPause = onPlayPause,
+                onStop = onStop,
+                onNext = onNext,
+                notificationSettings = onOpenNotificationSettings.takeIf { isNotificationPermissionDenied },
+            )
+            return@CompositionLocalProvider
+        }
         Scaffold(
             containerColor = backgroundColor,
             contentColor = foregroundColor,
@@ -207,15 +250,8 @@ fun WorkoutDetailScreen(
                             color = phaseBackground,
                             contentColor = if (phaseColorsActive) Color.White else colors.onPrimaryContainer,
                         ) {
-                            val phaseLabel = when (uiState.phase) {
-                                WorkoutPhase.READY -> "READY"
-                                WorkoutPhase.PREPARATION -> "PREPARATION"
-                                WorkoutPhase.WORK -> "WORK"
-                                WorkoutPhase.REST -> "REST"
-                                WorkoutPhase.FINISHED -> "FINISHED"
-                            }
                             Text(
-                                if (hasStarted && !isRunning && !isFinished) "$phaseLabel · PAUSED" else phaseLabel,
+                                if (isPaused) "$phaseLabel · PAUSED" else phaseLabel,
                                 modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
@@ -247,7 +283,7 @@ fun WorkoutDetailScreen(
 
                         TimerControls(
                             isRunning = isRunning,
-                            isPaused = hasStarted && !isRunning && !isFinished,
+                            isPaused = isPaused,
                             isFinished = isFinished,
                             onPlayPause = onPlayPause,
                             onStop = onStop,
@@ -276,36 +312,175 @@ fun WorkoutDetailScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
                     ) {
-                        IconButton(onClick = {
-                            if (settingsLocked) settingsNotice++ else onSettings()
-                        }) {
-                            Icon(
-                                painterResource(R.drawable.ic_settings),
-                                contentDescription = "Workout settings",
-                                modifier = Modifier.size(36.dp),
-                                tint = foregroundColor,
-                            )
-                        }
+                        WorkoutSettingsButton(openWorkoutSettings, foregroundColor)
                         if (settingsNotice > 0) {
-                            Surface(
-                                modifier = Modifier.weight(1f, fill = false)
-                                    .semantics { liveRegion = LiveRegionMode.Polite },
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.inverseSurface,
-                                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                                shadowElevation = 6.dp,
-                            ) {
-                                Text(
-                                    stringResource(R.string.workout_settings_reset_timer),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
+                            WorkoutSettingsNotice(Modifier.weight(1f, fill = false))
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LandscapeWorkoutTimer(
+    workout: Workout,
+    uiState: WorkoutDetailUiState,
+    phaseLabel: String,
+    backgroundColor: Color,
+    foregroundColor: Color,
+    workouts: List<Workout>,
+    onWorkoutSelected: (Int) -> Unit,
+    onBack: () -> Unit,
+    onSettings: () -> Unit,
+    showSettingsNotice: Boolean,
+    onPlayPause: () -> Unit,
+    onStop: () -> Unit,
+    onNext: () -> Unit,
+    notificationSettings: (() -> Unit)?,
+) {
+    val isPaused = uiState.hasActiveSession && !uiState.isRunning
+    val phaseDescription = if (isPaused) "$phaseLabel · PAUSED" else phaseLabel
+    Surface(color = backgroundColor, contentColor = foregroundColor) {
+        BoxWithConstraints(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+        ) {
+            val buttonSize = minOf(maxHeight * 0.24f, (maxWidth / 2 - 120.dp) / 2)
+                .coerceIn(48.dp, 104.dp)
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onBack, enabled = !uiState.hasActiveSession) {
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back to workouts")
+                    }
+                    LandscapeTimerMetric("Work", workout.workSeconds, Modifier.weight(1f))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        WorkoutPicker(workout.name, workout.id, workouts, onWorkoutSelected, foregroundColor)
+                    }
+                    LandscapeTimerMetric("Rest", workout.restSeconds, Modifier.weight(1f))
+                    if (notificationSettings != null) {
+                        IconButton(onClick = notificationSettings) {
+                            Icon(
+                                painterResource(R.drawable.ic_notification),
+                                contentDescription = "Notifications are off. Open notification settings",
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.size(48.dp))
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            formatDuration(uiState.remainingSeconds),
+                            modifier = Modifier.fillMaxWidth(0.8f)
+                                .semantics { stateDescription = phaseDescription },
+                            style = TextStyle(
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum",
+                                textAlign = TextAlign.Center,
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 420.sp),
+                        )
+                    }
+                    if (uiState.phase == WorkoutPhase.PREPARATION || uiState.phase == WorkoutPhase.FINISHED) {
+                        Text(phaseDescription, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Round ${uiState.currentRound}/${workout.rounds}",
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                            .height(buttonSize).wrapContentHeight(),
+                        style = TextStyle(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 12.sp,
+                            maxFontSize = (buttonSize.value * 0.55f).sp,
+                        ),
+                    )
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        TimerControls(
+                            isRunning = uiState.isRunning,
+                            isPaused = isPaused,
+                            isFinished = uiState.phase == WorkoutPhase.FINISHED,
+                            onPlayPause = onPlayPause,
+                            onStop = onStop,
+                            onNext = onNext,
+                            modifier = Modifier.weight(1f),
+                            landscapeButtonSize = buttonSize,
+                        )
+                        WorkoutSettingsButton(onSettings, foregroundColor)
+                    }
+                }
+            }
+            if (showSettingsNotice) {
+                WorkoutSettingsNotice(
+                    Modifier.align(Alignment.BottomEnd).padding(bottom = buttonSize + 8.dp)
+                        .widthIn(max = 320.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LandscapeTimerMetric(label: String, seconds: Int, modifier: Modifier) {
+    Text(
+        "$label ${formatDuration(seconds)}",
+        modifier = modifier,
+        style = MaterialTheme.typography.titleLarge.copy(
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        ),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp),
+    )
+}
+
+@Composable
+private fun WorkoutSettingsButton(onClick: () -> Unit, contentColor: Color) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painterResource(R.drawable.ic_settings),
+            contentDescription = "Workout settings",
+            modifier = Modifier.size(36.dp),
+            tint = contentColor,
+        )
+    }
+}
+
+@Composable
+private fun WorkoutSettingsNotice(modifier: Modifier) {
+    Surface(
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shadowElevation = 6.dp,
+    ) {
+        Text(
+            stringResource(R.string.workout_settings_reset_timer),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 

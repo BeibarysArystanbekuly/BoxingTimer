@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.timerboxing.R
 import com.example.timerboxing.ui.theme.TImerBoxingTheme
@@ -42,26 +43,42 @@ fun TimerControls(
     isFinished: Boolean,
     onPlayPause: () -> Unit,
     onStop: () -> Unit,
-    onNext: () -> Unit
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+    landscapeButtonSize: Dp? = null,
 ) {
     val buttonColor = Color(0xFFCCCCCC)
     val buttonColors = IconButtonDefaults.filledIconButtonColors(
         containerColor = buttonColor,
         contentColor = Color(0xFF454545),
     )
+    val buttonSize = landscapeButtonSize ?: 80.dp
+    val iconSize = if (landscapeButtonSize != null) buttonSize * 0.38f else 28.dp
+    val playPosition = when {
+        landscapeButtonSize == null -> if (isPaused) (-48).dp else 0.dp
+        isPaused -> -(buttonSize / 2 + 36.dp)
+        isRunning -> (-30).dp
+        else -> 0.dp
+    }
+    val stopPosition = if (landscapeButtonSize != null) buttonSize / 2 - 24.dp else 48.dp
+    val nextPosition by animateDpAsState(
+        targetValue = if (isPaused) buttonSize + 12.dp else buttonSize / 2 + 6.dp,
+        animationSpec = tween(ControlAnimationDurationMillis),
+        label = "Skip button position",
+    )
     val playOffset by animateDpAsState(
-        targetValue = if (isPaused) (-48).dp else 0.dp,
+        targetValue = playPosition,
         animationSpec = tween(ControlAnimationDurationMillis),
         label = "Play button position",
     )
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(modifier = modifier.fillMaxWidth()) {
         val playInteraction = remember { MutableInteractionSource() }
         val isPlayPressed by playInteraction.collectIsPressedAsState()
         FilledIconButton(
             onClick = onPlayPause,
             interactionSource = playInteraction,
             modifier = Modifier.align(Alignment.Center).offset(x = playOffset)
-                .size(80.dp).timerPressHalo(isPlayPressed),
+                .size(buttonSize).timerPressHalo(isPlayPressed),
             shape = CircleShape,
             colors = buttonColors,
         ) {
@@ -73,12 +90,12 @@ fun TimerControls(
                     isPaused -> "Resume workout"
                     else -> "Start workout"
                 },
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(iconSize),
             )
         }
         AnimatedVisibility(
             visible = isPaused,
-            modifier = Modifier.align(Alignment.Center).offset(x = 48.dp),
+            modifier = Modifier.align(Alignment.Center).offset(x = stopPosition),
             enter = fadeIn(tween(ControlAnimationDurationMillis)) + scaleIn(tween(ControlAnimationDurationMillis), initialScale = 0.85f),
             exit = fadeOut(tween(ControlAnimationDurationMillis)) + scaleOut(tween(ControlAnimationDurationMillis), targetScale = 0.85f),
         ) {
@@ -88,20 +105,25 @@ fun TimerControls(
                 onClick = onStop,
                 enabled = isPaused,
                 interactionSource = stopInteraction,
-                modifier = Modifier.size(80.dp).timerPressHalo(isStopPressed),
+                modifier = Modifier.size(buttonSize).timerPressHalo(isStopPressed),
                 shape = CircleShape,
                 colors = buttonColors,
             ) {
                 Icon(
                     painterResource(R.drawable.ic_stop),
                     contentDescription = "Stop and reset workout",
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }
         if (isRunning || isPaused) {
+            val position = if (landscapeButtonSize != null) {
+                Modifier.align(Alignment.Center).offset(x = nextPosition)
+            } else {
+                Modifier.align(Alignment.CenterEnd)
+            }
             Box(
-                modifier = Modifier.align(Alignment.CenterEnd).size(48.dp).clickable(
+                modifier = position.size(48.dp).clickable(
                     interactionSource = null,
                     indication = ripple(bounded = true, color = Color.White),
                     role = Role.Button,
