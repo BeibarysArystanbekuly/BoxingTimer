@@ -16,3 +16,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+@
+
+# Local final project checklist.
+/android-final-project-checklist.md
+@
