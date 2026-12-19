@@ -63,6 +63,7 @@ fun AuthScreen(
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true,
+                    isError = state.error != null,
                     enabled = !state.isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -74,6 +75,7 @@ fun AuthScreen(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
+                    isError = state.error != null,
                     enabled = !state.isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -86,6 +88,7 @@ fun AuthScreen(
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
+                        isError = state.error != null,
                         enabled = !state.isLoading,
                         modifier = Modifier.fillMaxWidth()
                     )

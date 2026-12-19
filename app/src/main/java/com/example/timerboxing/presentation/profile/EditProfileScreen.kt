@@ -116,6 +116,7 @@ fun EditProfileScreen(
                         value = name, onValueChange = { name = it }, label = { Text("Name") },
                         singleLine = true, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
+                        isError = state.error != null,
                     )
                     Button(onClick = { onSaveName(name) }, enabled = !state.isBusy && name.trim() != state.profile.name) {
                         Text("Save name")

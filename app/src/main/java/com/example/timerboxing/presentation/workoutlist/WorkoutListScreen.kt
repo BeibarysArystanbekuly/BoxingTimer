@@ -134,10 +134,9 @@ fun WorkoutListScreen(
                 is UiState.Success -> {
                     if (content.items.isEmpty()) {
                         item {
-                            Text(
-                                "No workouts match your search.",
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.padding(vertical = Spacing.extraLarge)
+                            com.example.timerboxing.presentation.components.EmptyState(
+                                icon = R.drawable.ic_workouts,
+                                message = "No workouts match your search."
                             )
                         }
                     }

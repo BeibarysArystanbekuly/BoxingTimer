@@ -71,7 +71,10 @@ fun ExerciseListScreen(
                 UiState.Loading -> CircularProgressIndicator()
                 is UiState.Success -> {
                     if (state.items.isEmpty()) {
-                        Text(emptyMessage, modifier = Modifier.padding(Spacing.large))
+                        com.example.timerboxing.presentation.components.EmptyState(
+                            icon = R.drawable.ic_workouts,
+                            message = emptyMessage
+                        )
                     } else {
                         LazyColumn(
                             state = listState,

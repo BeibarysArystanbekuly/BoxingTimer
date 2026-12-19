@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
+import com.example.timerboxing.R
 import com.example.timerboxing.presentation.UiState
+import com.example.timerboxing.presentation.components.EmptyState
 import com.example.timerboxing.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,7 +71,12 @@ fun NotesScreen(
                     Button(onClick = onRetry) { Text("Retry") }
                 }
                 is UiState.Success -> {
-                    if (content.items.isEmpty()) item { Text("No notes yet. Add your first training goal.") }
+                    if (content.items.isEmpty()) item {
+                        EmptyState(
+                            icon = R.drawable.ic_workouts,
+                            message = "No notes yet. Add your first training goal."
+                        )
+                    }
                     items(content.items, key = { it.id }) { note ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
