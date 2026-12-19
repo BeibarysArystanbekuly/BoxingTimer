@@ -1,5 +1,6 @@
 package com.example.timerboxing.di
 
+import android.content.Context
 import com.example.timerboxing.data.analytics.FirebaseAppAnalytics
 import com.example.timerboxing.domain.analytics.AppAnalytics
 import com.example.timerboxing.data.repository.ExerciseRepositoryImpl
@@ -34,7 +35,12 @@ val appModule = module {
     viewModel { ProfileViewModel(get()) }
     viewModel { NotesViewModel(get(), get()) }
     viewModel { ExerciseListViewModel(get()) }
-    viewModel { (repository: WorkoutRepository) -> WorkoutListViewModel(repository) }
+    viewModel { (repository: WorkoutRepository) ->
+        WorkoutListViewModel(
+            repository,
+            androidContext().getSharedPreferences("workout_list", Context.MODE_PRIVATE),
+        )
+    }
     viewModel { (repository: WorkoutRepository) -> WorkoutDetailViewModel(repository, get()) }
     viewModel { (repository: WorkoutRepository) -> WorkoutSettingsViewModel(repository, get()) }
 }

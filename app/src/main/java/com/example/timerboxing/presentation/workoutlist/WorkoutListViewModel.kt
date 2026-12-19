@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.workoutlist
 
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,8 +14,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class WorkoutListViewModel(private val repository: WorkoutRepository) : ViewModel() {
-    private val _uiState = MutableStateFlow(WorkoutListUiState())
+private const val SORT_ORDER_KEY = "sort_order"
+
+class WorkoutListViewModel(
+    private val repository: WorkoutRepository,
+    private val preferences: SharedPreferences? = null,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(
+        WorkoutListUiState().let { state ->
+            val savedOrder = preferences?.getString(SORT_ORDER_KEY, null)
+            val sortOrder = WorkoutSortOrder.entries.firstOrNull { it.name == savedOrder }
+            state.copy(sortOrder = sortOrder ?: state.sortOrder)
+        },
+    )
     val uiState: StateFlow<WorkoutListUiState> = _uiState.asStateFlow()
     private var loadJob: Job? = null
 
@@ -30,6 +42,7 @@ class WorkoutListViewModel(private val repository: WorkoutRepository) : ViewMode
     }
 
     fun onSortChange(sortOrder: WorkoutSortOrder) {
+        preferences?.edit()?.putString(SORT_ORDER_KEY, sortOrder.name)?.apply()
         _uiState.update { it.copy(sortOrder = sortOrder) }
         updateResults()
     }
