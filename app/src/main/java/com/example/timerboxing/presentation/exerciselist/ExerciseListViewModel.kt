@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.exerciselist
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.model.Exercise
@@ -12,7 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class ExerciseListViewModel(private val repository: ExerciseRepository) : ViewModel() {
+class ExerciseListViewModel(private val strings: AppStrings, private val repository: ExerciseRepository) : ViewModel() {
     private val _uiState = MutableStateFlow<UiState<Exercise>>(UiState.Loading)
     val uiState: StateFlow<UiState<Exercise>> = _uiState.asStateFlow()
     private var loadJob: Job? = null
@@ -31,7 +33,7 @@ class ExerciseListViewModel(private val repository: ExerciseRepository) : ViewMo
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                _uiState.value = UiState.Error(exception.message ?: "Could not load exercises.")
+                _uiState.value = UiState.Error(exception.message ?: strings.get(R.string.could_not_load_exercises))
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.timerboxing.di
 
+import com.example.timerboxing.AppStrings
 import android.content.Context
 import androidx.room.Room
 import com.example.timerboxing.data.local.BoxingDatabase
@@ -33,18 +34,22 @@ import org.koin.dsl.module
 import org.koin.core.parameter.parametersOf
 
 val appModule = module {
+    single {
+        val context = androidContext()
+        AppStrings { id, args -> context.getString(id, *args) }
+    }
     single<AppAnalytics> { FirebaseAppAnalytics(get()) }
 
     single<AuthRepository> { FirebaseAuthRepository(get()) }
     single<ProfileRepository> { FirebaseProfileRepository(get(), androidContext()) }
-    single<NotesRepository> { NotesRepositoryImpl(get(), get()) }
+    single<NotesRepository> { NotesRepositoryImpl(get(), get(), get()) }
     single { Room.databaseBuilder(androidContext(), BoxingDatabase::class.java, "boxing.db").build() }
     single<ExerciseRepository> {
-        CachedExerciseRepository(ExerciseRepositoryImpl(get()), get<BoxingDatabase>().exerciseCatalog())
+        CachedExerciseRepository(ExerciseRepositoryImpl(get(), get()), get<BoxingDatabase>().exerciseCatalog())
     }
 
     single { WorkoutStore(androidContext()) }
-    factory<WorkoutRepository> { (userId: String) -> FirebaseWorkoutRepository(get(), userId, get()) }
+    factory<WorkoutRepository> { (userId: String) -> FirebaseWorkoutRepository(get(), get(), userId, get()) }
     factory { (userId: String) -> SavedExercises(androidContext(), userId, get()) }
 
     viewModel { (userId: String) ->
@@ -53,16 +58,17 @@ val appModule = module {
     viewModel { (userId: String) ->
         ProfileTimersViewModel(get { parametersOf(userId) })
     }
-    viewModel { AuthViewModel(get()) }
-    viewModel { ProfileViewModel(get()) }
-    viewModel { NotesViewModel(get(), get()) }
-    viewModel { ExerciseListViewModel(get()) }
+    viewModel { AuthViewModel(get(), get()) }
+    viewModel { ProfileViewModel(get(), get()) }
+    viewModel { NotesViewModel(get(), get(), get()) }
+    viewModel { ExerciseListViewModel(get(), get()) }
     viewModel { (repository: WorkoutRepository) ->
         WorkoutListViewModel(
+            get(),
             repository,
             androidContext().getSharedPreferences("workout_list", Context.MODE_PRIVATE),
         )
     }
-    viewModel { (repository: WorkoutRepository) -> WorkoutDetailViewModel(repository, get()) }
-    viewModel { (repository: WorkoutRepository) -> WorkoutSettingsViewModel(repository, get()) }
+    viewModel { (repository: WorkoutRepository) -> WorkoutDetailViewModel(get(), repository, get()) }
+    viewModel { (repository: WorkoutRepository) -> WorkoutSettingsViewModel(get(), repository, get()) }
 }

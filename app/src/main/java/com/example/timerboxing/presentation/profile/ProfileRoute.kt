@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.profile
 
+import androidx.compose.ui.res.stringResource
+import com.example.timerboxing.R
 import androidx.compose.runtime.Composable
 import com.example.timerboxing.presentation.components.rememberConfirmation
 import androidx.compose.runtime.getValue
@@ -27,13 +29,13 @@ fun ProfileRoute(
     val permission = rememberNotificationPermissionController(context)
     val openSettings = permission.state == NotificationPermissionState.Granted ||
         permission.state == NotificationPermissionState.Denied
-    val requestSignOut = rememberConfirmation("Are you sure you want to sign out?", onConfirm = onSignOut)
+    val requestSignOut = rememberConfirmation(stringResource(R.string.are_you_sure_you_want_to_sign), onConfirm = onSignOut)
     ProfileScreen(
         state = state,
         photo = rememberProfilePhoto(state.photo),
         onEditProfile = onEditProfile,
         onRetry = model::refresh,
-        notificationActionLabel = if (openSettings) "Notification settings" else "Enable notifications",
+        notificationActionLabel = if (openSettings) stringResource(R.string.notification_settings) else stringResource(R.string.enable_notifications),
         onNotifications = {
             (context.applicationContext as BoxingApplication).pushTokens.sync()
             if (openSettings) permission.openSettings() else permission.requestPermission()

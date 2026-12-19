@@ -1,5 +1,6 @@
 package com.example.timerboxing.data.repository
 
+import com.example.timerboxing.R
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 
 internal class SavedExercises(
-    context: Context,
+    private val context: Context,
     private val userId: String,
     firestore: FirebaseFirestore,
 ) {
@@ -40,7 +41,7 @@ internal class SavedExercises(
 
     fun listen() = bookmarks.addSnapshotListener { snapshot, failure ->
         if (failure != null) {
-            loadError = "Could not load saved exercises."
+            loadError = context.getString(R.string.could_not_load_saved_exercises)
         } else if (snapshot != null) {
             loadError = null
             cloud = snapshot.documents.mapNotNull { document ->
@@ -68,7 +69,7 @@ internal class SavedExercises(
             else mapOf("exercise" to gson.toJson(exercise))
         // Keep a record of removals so an older device cannot re-import them.
         document.set(data).addOnFailureListener {
-            error = "Could not update saved exercises."
+            error = context.getString(R.string.could_not_update_saved_exercises)
         }
     }
 
@@ -84,7 +85,7 @@ internal class SavedExercises(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                error = "Could not sync bookmarks saved on this device. Retry when online."
+                error = context.getString(R.string.could_not_sync_bookmarks_saved_on_this)
                 return
             }
         }

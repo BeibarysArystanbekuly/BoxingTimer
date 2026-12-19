@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.exerciselist
 
+import androidx.compose.ui.res.stringResource
+import com.example.timerboxing.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -36,8 +38,8 @@ internal fun SavedExercisesRoute(savedExercises: SavedExercisesViewModel, onBack
             onBack = onBack,
             onExerciseClick = { selectedId = it.id },
             listState = listState,
-            title = "Saved exercises",
-            emptyMessage = "Save an exercise from its guide to find it here.",
+            title = stringResource(R.string.saved_exercises),
+            emptyMessage = stringResource(R.string.save_an_exercise_from_its_guide_to),
         )
     }
 }

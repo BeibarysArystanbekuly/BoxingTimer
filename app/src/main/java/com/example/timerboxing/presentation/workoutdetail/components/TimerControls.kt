@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.workoutdetail.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -85,10 +86,10 @@ fun TimerControls(
             Icon(
                 painterResource(if (isRunning) R.drawable.ic_pause else R.drawable.ic_play),
                 contentDescription = when {
-                    isRunning -> "Pause workout"
-                    isFinished -> "Restart workout"
-                    isPaused -> "Resume workout"
-                    else -> "Start workout"
+                    isRunning -> stringResource(R.string.pause_workout)
+                    isFinished -> stringResource(R.string.restart_workout)
+                    isPaused -> stringResource(R.string.resume_workout)
+                    else -> stringResource(R.string.start_workout)
                 },
                 modifier = Modifier.size(iconSize),
             )
@@ -111,7 +112,7 @@ fun TimerControls(
             ) {
                 Icon(
                     painterResource(R.drawable.ic_stop),
-                    contentDescription = "Stop and reset workout",
+                    contentDescription = stringResource(R.string.stop_and_reset_workout),
                     modifier = Modifier.size(iconSize),
                 )
             }
@@ -133,7 +134,7 @@ fun TimerControls(
             ) {
                 Icon(
                     painterResource(R.drawable.ic_next),
-                    contentDescription = "Skip to next phase",
+                    contentDescription = stringResource(R.string.skip_to_next_phase),
                     modifier = Modifier.size(32.dp),
                     tint = buttonColor,
                 )

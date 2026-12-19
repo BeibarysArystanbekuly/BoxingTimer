@@ -1,19 +1,21 @@
 package com.example.timerboxing.data.repository
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import com.example.timerboxing.data.remote.ExerciseApi
 import com.example.timerboxing.data.remote.ExerciseDto
 import com.example.timerboxing.domain.model.Exercise
 import com.example.timerboxing.domain.model.ExerciseImage
 import com.example.timerboxing.domain.repository.ExerciseRepository
 
-class ExerciseRepositoryImpl(private val api: ExerciseApi) : ExerciseRepository {
+class ExerciseRepositoryImpl(private val strings: AppStrings, private val api: ExerciseApi) : ExerciseRepository {
     override suspend fun getItems(): List<Exercise> {
         val exercises = mutableListOf<Exercise>()
         var offset = 0
         do {
             val page = api.getExercises(limit = 100, offset = offset)
             check(page.results.isNotEmpty() || page.next == null) {
-                "The exercise API returned an empty page with more results remaining."
+                strings.get(R.string.the_exercise_api_returned_an_empty_page)
             }
             exercises.addAll(page.results.mapNotNull { it.toModel() })
             offset += page.results.size

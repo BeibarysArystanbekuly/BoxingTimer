@@ -1,10 +1,14 @@
 package com.example.timerboxing.data.remote
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import android.content.Context
 import com.example.timerboxing.domain.model.Workout
 
-class WorkoutStore(context: Context) {
+class WorkoutStore(private val context: Context) {
     private val preferences = context.getSharedPreferences("workout_settings", Context.MODE_PRIVATE)
+
+    private val workoutPresets get() = workoutPresets(AppStrings { id, args -> context.getString(id, *args) })
 
     fun legacyFor(userId: String): List<Workout> = synchronized(importLock) {
         if (preferences.getBoolean("profile_import_complete", false)) return@synchronized emptyList()
@@ -13,7 +17,7 @@ class WorkoutStore(context: Context) {
         val changes = load().filter { it !in workoutPresets }
         if (changes.isNotEmpty() && owner == null) {
             check(preferences.edit().putString("profile_import_owner", userId).commit()) {
-                "Could not prepare timer import."
+                context.getString(R.string.could_not_prepare_timer_import)
             }
         }
         changes
@@ -21,7 +25,7 @@ class WorkoutStore(context: Context) {
 
     fun finishImport() {
         check(preferences.edit().putBoolean("profile_import_complete", true).commit()) {
-            "Could not finish timer import."
+            context.getString(R.string.could_not_finish_timer_import)
         }
     }
 
@@ -35,7 +39,7 @@ class WorkoutStore(context: Context) {
             .filter { id -> workoutPresets.none { it.id == id } }
             .sorted()
             .map { id ->
-                Workout(id, preferences.getString("${id}_name", "Workout") ?: "Workout",
+                Workout(id, preferences.getString("${id}_name", null) ?: context.getString(R.string.workout_fallback_name),
                     preferences.getString("${id}_category", "Custom") ?: "Custom", 4, 180, 60)
             }
         return (workoutPresets + customWorkouts).map { preset ->

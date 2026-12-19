@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.profile
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -53,7 +54,7 @@ fun ProfileScreen(
     onSignOut: () -> Unit,
     onSavedExercises: () -> Unit,
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text("Profile") }) }) { innerPadding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.profile)) }) }) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(Spacing.large),
@@ -68,19 +69,19 @@ fun ProfileScreen(
                     ) {
                         if (photo != null) {
                             Image(
-                                photo, contentDescription = "Profile photo", contentScale = ContentScale.Crop,
+                                photo, contentDescription = stringResource(R.string.profile_photo), contentScale = ContentScale.Crop,
                                 modifier = Modifier.size(96.dp).clip(CircleShape)
                                     .border(3.dp, Color.White, CircleShape),
                             )
                         } else {
                             Icon(
-                                painterResource(R.drawable.ic_profile), contentDescription = "Default profile photo",
+                                painterResource(R.drawable.ic_profile), contentDescription = stringResource(R.string.default_profile_photo),
                                 modifier = Modifier.size(96.dp)
                                     .border(3.dp, Color.White, CircleShape)
                                     .padding(Spacing.large), tint = Color.White,
                             )
                         }
-                        Text(state.profile.name.ifBlank { "Your profile" }, style = MaterialTheme.typography.headlineSmall,
+                        Text(state.profile.name.ifBlank { stringResource(R.string.your_profile) }, style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold)
                         Text(
                             state.profile.email, style = MaterialTheme.typography.bodyMedium,
@@ -95,7 +96,7 @@ fun ProfileScreen(
                         ) {
                             Icon(painterResource(R.drawable.ic_edit), contentDescription = null,
                                 modifier = Modifier.size(18.dp))
-                            Text("Edit profile", modifier = Modifier.padding(start = Spacing.medium))
+                            Text(stringResource(R.string.edit_profile), modifier = Modifier.padding(start = Spacing.medium))
                         }
                     }
                 }
@@ -103,15 +104,15 @@ fun ProfileScreen(
             if (state.error != null) {
                 item {
                     Text(state.error, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onRetry, enabled = !state.isBusy) { Text("Retry") }
+                    TextButton(onClick = onRetry, enabled = !state.isBusy) { Text(stringResource(R.string.retry)) }
                 }
             }
             item {
                 OutlinedButton(onClick = onSavedExercises, modifier = Modifier.fillMaxWidth()) {
-                    Text("Saved exercises")
+                    Text(stringResource(R.string.saved_exercises))
                 }
             }
-            item { Text("Settings", style = MaterialTheme.typography.headlineMedium) }
+            item { Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium) }
             item {
                 Card(onClick = onNotifications, modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
@@ -131,7 +132,7 @@ fun ProfileScreen(
                 }
             }
             item {
-                OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+                OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sign_out)) }
             }
         }
     }

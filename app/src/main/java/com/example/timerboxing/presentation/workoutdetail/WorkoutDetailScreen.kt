@@ -74,7 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.timerboxing.R
 import com.example.timerboxing.presentation.format.formatDuration
-import com.example.timerboxing.data.remote.workoutPresets
+import com.example.timerboxing.presentation.components.previewWorkouts
 import com.example.timerboxing.presentation.workoutdetail.components.TimerControls
 import com.example.timerboxing.ui.theme.Spacing
 import com.example.timerboxing.ui.theme.TImerBoxingTheme
@@ -100,11 +100,11 @@ fun WorkoutDetailScreen(
     val isPaused = uiState.hasActiveSession && !isRunning
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val phaseLabel = when (uiState.phase) {
-        WorkoutPhase.READY -> "READY"
-        WorkoutPhase.PREPARATION -> "PREPARATION"
-        WorkoutPhase.WORK -> "WORK"
-        WorkoutPhase.REST -> "REST"
-        WorkoutPhase.FINISHED -> "FINISHED"
+        WorkoutPhase.READY -> stringResource(R.string.ready)
+        WorkoutPhase.PREPARATION -> stringResource(R.string.preparation)
+        WorkoutPhase.WORK -> stringResource(R.string.work_uppercase)
+        WorkoutPhase.REST -> stringResource(R.string.rest_uppercase)
+        WorkoutPhase.FINISHED -> stringResource(R.string.finished)
     }
     val settingsLocked = uiState.hasActiveSession
     var settingsNotice by remember(workout?.id, settingsLocked) { mutableStateOf(0) }
@@ -177,9 +177,9 @@ fun WorkoutDetailScreen(
                     title = {
                         WorkoutPicker(
                             title = workout?.name ?: when {
-                                uiState.isLoading -> "Loading workout"
-                                uiState.error != null -> "Could not load workout"
-                                else -> "Workout not found"
+                                uiState.isLoading -> stringResource(R.string.loading_workout)
+                                uiState.error != null -> stringResource(R.string.could_not_load_workout)
+                                else -> stringResource(R.string.workout_not_found)
                             },
                             selectedId = workout?.id,
                             workouts = if (uiState.hasActiveSession) emptyList() else workouts,
@@ -191,7 +191,7 @@ fun WorkoutDetailScreen(
                         IconButton(onClick = onBack, enabled = !uiState.hasActiveSession) {
                             Icon(
                                 painterResource(R.drawable.ic_back),
-                                contentDescription = "Back to workouts",
+                                contentDescription = stringResource(R.string.back_to_workouts),
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -216,9 +216,9 @@ fun WorkoutDetailScreen(
                         CircularProgressIndicator()
                     } else if (uiState.error != null) {
                         Text(uiState.error)
-                        Button(onClick = onRetry) { Text("Retry") }
+                        Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                     } else if (workout == null) {
-                        Text("This workout is unavailable. Go back and choose another workout.")
+                        Text(stringResource(R.string.this_workout_is_unavailable_go_back_and))
                     } else {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -226,7 +226,7 @@ fun WorkoutDetailScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             MetricBadge(
-                                "WORK",
+                                stringResource(R.string.work_uppercase),
                                 formatDuration(workout.workSeconds),
                                 Modifier.weight(1f),
                                 containerColor = metricBackground,
@@ -234,7 +234,7 @@ fun WorkoutDetailScreen(
                                 labelColor = if (phaseColorsActive) Color.White else colors.onSurfaceVariant,
                             )
                             MetricBadge(
-                                "REST",
+                                stringResource(R.string.rest_uppercase),
                                 formatDuration(workout.restSeconds),
                                 Modifier.weight(1f),
                                 containerColor = metricBackground,
@@ -251,7 +251,7 @@ fun WorkoutDetailScreen(
                             contentColor = if (phaseColorsActive) Color.White else colors.onPrimaryContainer,
                         ) {
                             Text(
-                                if (isPaused) "$phaseLabel · PAUSED" else phaseLabel,
+                                if (isPaused) stringResource(R.string.timer_paused, phaseLabel) else phaseLabel,
                                 modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
@@ -271,7 +271,7 @@ fun WorkoutDetailScreen(
                         Spacer(modifier = Modifier.height(24.dp))
 
                         Text(
-                            "Round ${uiState.currentRound}/${workout.rounds}",
+                            stringResource(R.string.timer_round, uiState.currentRound, workout.rounds),
                             style = TextStyle(
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.Bold,
@@ -293,12 +293,12 @@ fun WorkoutDetailScreen(
                         if (isNotificationPermissionDenied) {
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                "Notifications are off. The workout continues without notification alerts.",
+                                stringResource(R.string.notifications_are_off_the_workout_continues_without),
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center
                             )
                             Button(onClick = onOpenNotificationSettings) {
-                                Text("Open notification settings")
+                                Text(stringResource(R.string.open_notification_settings))
                             }
                         }
 
@@ -341,7 +341,7 @@ private fun LandscapeWorkoutTimer(
     notificationSettings: (() -> Unit)?,
 ) {
     val isPaused = uiState.hasActiveSession && !uiState.isRunning
-    val phaseDescription = if (isPaused) "$phaseLabel · PAUSED" else phaseLabel
+    val phaseDescription = if (isPaused) stringResource(R.string.timer_paused, phaseLabel) else phaseLabel
     Surface(color = backgroundColor, contentColor = foregroundColor) {
         BoxWithConstraints(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
@@ -355,18 +355,18 @@ private fun LandscapeWorkoutTimer(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onBack, enabled = !uiState.hasActiveSession) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back to workouts")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back_to_workouts))
                     }
-                    LandscapeTimerMetric("Work", workout.workSeconds, Modifier.weight(1f))
+                    LandscapeTimerMetric(stringResource(R.string.work), workout.workSeconds, Modifier.weight(1f))
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         WorkoutPicker(workout.name, workout.id, workouts, onWorkoutSelected, foregroundColor)
                     }
-                    LandscapeTimerMetric("Rest", workout.restSeconds, Modifier.weight(1f))
+                    LandscapeTimerMetric(stringResource(R.string.rest), workout.restSeconds, Modifier.weight(1f))
                     if (notificationSettings != null) {
                         IconButton(onClick = notificationSettings) {
                             Icon(
                                 painterResource(R.drawable.ic_notification),
-                                contentDescription = "Notifications are off. Open notification settings",
+                                contentDescription = stringResource(R.string.notifications_are_off_open_notification_settings),
                             )
                         }
                     } else {
@@ -406,7 +406,7 @@ private fun LandscapeWorkoutTimer(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Round ${uiState.currentRound}/${workout.rounds}",
+                        stringResource(R.string.timer_round, uiState.currentRound, workout.rounds),
                         modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
                             .height(buttonSize).wrapContentHeight(),
                         style = TextStyle(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
@@ -444,7 +444,7 @@ private fun LandscapeWorkoutTimer(
 @Composable
 private fun LandscapeTimerMetric(label: String, seconds: Int, modifier: Modifier) {
     Text(
-        "$label ${formatDuration(seconds)}",
+        stringResource(R.string.timer_metric, label, formatDuration(seconds)),
         modifier = modifier,
         style = MaterialTheme.typography.titleLarge.copy(
             fontWeight = FontWeight.Bold,
@@ -460,7 +460,7 @@ private fun WorkoutSettingsButton(onClick: () -> Unit, contentColor: Color) {
     IconButton(onClick = onClick) {
         Icon(
             painterResource(R.drawable.ic_settings),
-            contentDescription = "Workout settings",
+            contentDescription = stringResource(R.string.workout_settings),
             modifier = Modifier.size(36.dp),
             tint = contentColor,
         )
@@ -503,7 +503,7 @@ private fun WorkoutPicker(
                 .clickable(
                     enabled = workouts.isNotEmpty(),
                     role = Role.Button,
-                    onClickLabel = "Choose workout",
+                    onClickLabel = stringResource(R.string.choose_workout),
                     onClick = { expanded = true },
                 )
                 .sizeIn(minHeight = 48.dp)
@@ -565,7 +565,7 @@ private fun WorkoutPicker(
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                "${workout.rounds} rounds · ${formatDuration(workout.workSeconds)} work · ${formatDuration(workout.restSeconds)} rest",
+                                stringResource(R.string.workout_summary, workout.rounds, formatDuration(workout.workSeconds), formatDuration(workout.restSeconds)),
                                 style = MaterialTheme.typography.labelMedium,
                             )
                         }
@@ -580,8 +580,8 @@ private fun WorkoutPicker(
 @Composable
 fun WorkoutDetailPreview() {
     TImerBoxingTheme(dynamicColor = false) {
-        WorkoutDetailScreen(WorkoutDetailUiState(workout = workoutPresets.first(),
-            remainingSeconds = workoutPresets.first().workSeconds, isLoading = false), onBack = {})
+        WorkoutDetailScreen(WorkoutDetailUiState(workout = previewWorkouts().first(),
+            remainingSeconds = previewWorkouts().first().workSeconds, isLoading = false), onBack = {})
     }
 }
 
@@ -589,8 +589,8 @@ fun WorkoutDetailPreview() {
 @Composable
 fun WorkoutDetailDarkPreview() {
     TImerBoxingTheme(dynamicColor = false) {
-        WorkoutDetailScreen(WorkoutDetailUiState(workout = workoutPresets.first(),
-            remainingSeconds = workoutPresets.first().workSeconds, isLoading = false), onBack = {})
+        WorkoutDetailScreen(WorkoutDetailUiState(workout = previewWorkouts().first(),
+            remainingSeconds = previewWorkouts().first().workSeconds, isLoading = false), onBack = {})
     }
 }
 
@@ -610,6 +610,6 @@ fun EmptyWorkoutDetailPreview() {
 @Composable
 fun ErrorWorkoutDetailPreview() {
     TImerBoxingTheme {
-        WorkoutDetailScreen(WorkoutDetailUiState(isLoading = false, error = "Could not load workout."), {})
+        WorkoutDetailScreen(WorkoutDetailUiState(isLoading = false, error = stringResource(R.string.could_not_load_workout_error)), {})
     }
 }

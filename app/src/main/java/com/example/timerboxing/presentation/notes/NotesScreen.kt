@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.notes
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,8 +42,8 @@ fun NotesScreen(
     onRetry: () -> Unit,
 ) {
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Workout notes") }, navigationIcon = {
-            TextButton(onClick = onBack) { Text("Back") }
+        TopAppBar(title = { Text(stringResource(R.string.workout_notes)) }, navigationIcon = {
+            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
         })
     }) { padding ->
         LazyColumn(
@@ -54,27 +55,27 @@ fun NotesScreen(
                 OutlinedTextField(
                     value = state.title,
                     onValueChange = onTitleChange,
-                    label = { Text("New note") },
+                    label = { Text(stringResource(R.string.new_note)) },
                     enabled = !state.isSaving,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Button(onClick = onAdd, enabled = !state.isSaving && state.title.isNotBlank()) {
-                    Text("Add note")
+                    Text(stringResource(R.string.add_note))
                 }
-                if (state.isSaving) Text("Saving changes…")
+                if (state.isSaving) Text(stringResource(R.string.saving_changes))
                 state.actionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
             when (val content = state.content) {
                 UiState.Loading -> item { CircularProgressIndicator() }
                 is UiState.Error -> item {
                     Text(content.message, color = MaterialTheme.colorScheme.error)
-                    Button(onClick = onRetry) { Text("Retry") }
+                    Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                 }
                 is UiState.Success -> {
                     if (content.items.isEmpty()) item {
                         EmptyState(
                             icon = R.drawable.ic_workouts,
-                            message = "No notes yet. Add your first training goal."
+                            message = stringResource(R.string.no_notes_yet_add_your_first_training)
                         )
                     }
                     items(content.items, key = { it.id }) { note ->
@@ -83,13 +84,13 @@ fun NotesScreen(
                                 checked = note.done,
                                 onCheckedChange = { onSetDone(note.id, it) },
                                 enabled = !state.isSaving,
-                                modifier = Modifier.semantics { contentDescription = "Mark ${note.title} done" },
+                                modifier = stringResource(R.string.mark_note_done, note.title).let { label -> Modifier.semantics { contentDescription = label } },
                             )
                             Text(note.title, modifier = Modifier.weight(1f),
                                 textDecoration = if (note.done) TextDecoration.LineThrough else TextDecoration.None)
                             TextButton(onClick = { onDelete(note.id) }, enabled = !state.isSaving,
-                                modifier = Modifier.semantics { contentDescription = "Delete ${note.title}" }) {
-                                Text("Delete")
+                                modifier = stringResource(R.string.delete_note, note.title).let { label -> Modifier.semantics { contentDescription = label } }) {
+                                Text(stringResource(R.string.delete))
                             }
                         }
                     }

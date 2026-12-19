@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.profile
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import com.example.timerboxing.presentation.components.rememberConfirmation
@@ -63,7 +64,7 @@ fun EditProfileScreen(
 ) {
     var name by remember(state.profile.name) { mutableStateOf(state.profile.name) }
     val hasChanges = name.trim() != state.profile.name
-    val requestBack = rememberConfirmation("Discard your unsaved profile changes?", hasChanges, onBack)
+    val requestBack = rememberConfirmation(stringResource(R.string.discard_your_unsaved_profile_changes), hasChanges, onBack)
     BackHandler(enabled = hasChanges) { requestBack() }
     var editor by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(state.completedChanges) { editor = null }
@@ -77,9 +78,9 @@ fun EditProfileScreen(
         )
     }
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Edit profile") }, navigationIcon = {
+        TopAppBar(title = { Text(stringResource(R.string.edit_profile)) }, navigationIcon = {
             IconButton(onClick = requestBack) {
-                Icon(painterResource(R.drawable.ic_back), contentDescription = "Back to Profile")
+                Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back_to_profile))
             }
         })
     }) { innerPadding ->
@@ -95,15 +96,15 @@ fun EditProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(Spacing.medium),
                 ) {
                     if (photo != null) {
-                        Image(photo, contentDescription = "Profile photo", contentScale = ContentScale.Crop,
+                        Image(photo, contentDescription = stringResource(R.string.profile_photo), contentScale = ContentScale.Crop,
                             modifier = Modifier.size(96.dp).clip(CircleShape))
                     } else {
-                        Icon(painterResource(R.drawable.ic_profile), contentDescription = "Default profile photo",
+                        Icon(painterResource(R.drawable.ic_profile), contentDescription = stringResource(R.string.default_profile_photo),
                             modifier = Modifier.size(96.dp), tint = MaterialTheme.colorScheme.primary)
                     }
-                    TextButton(onClick = onChoosePhoto, enabled = !state.isBusy) { Text("Change photo") }
+                    TextButton(onClick = onChoosePhoto, enabled = !state.isBusy) { Text(stringResource(R.string.change_photo)) }
                     Text(
-                        "Photo is saved on this device only",
+                        stringResource(R.string.photo_is_saved_on_this_device_only),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -113,13 +114,13 @@ fun EditProfileScreen(
             item {
                 SectionCard {
                     OutlinedTextField(
-                        value = name, onValueChange = { name = it }, label = { Text("Name") },
+                        value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) },
                         singleLine = true, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         isError = state.error != null,
                     )
                     Button(onClick = { onSaveName(name) }, enabled = !state.isBusy && name.trim() != state.profile.name) {
-                        Text("Save name")
+                        Text(stringResource(R.string.save_name))
                     }
                 }
             }
@@ -127,19 +128,19 @@ fun EditProfileScreen(
                 if (state.isBusy) CircularProgressIndicator()
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-                TextButton(onClick = onRefresh, enabled = !state.isBusy) { Text("Refresh profile") }
+                TextButton(onClick = onRefresh, enabled = !state.isBusy) { Text(stringResource(R.string.refresh_profile)) }
             }
             item {
                 SectionCard {
-                    Text("Account", style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(R.string.account), style = MaterialTheme.typography.headlineMedium)
                     OutlinedButton(
                         onClick = { onClearFeedback(); editor = "email" },
                         enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Change email") }
+                    ) { Text(stringResource(R.string.change_email)) }
                     OutlinedButton(
                         onClick = { onClearFeedback(); editor = "password" },
                         enabled = !state.isBusy, modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Change password") }
+                    ) { Text(stringResource(R.string.change_password)) }
                 }
             }
         }
@@ -161,31 +162,31 @@ private fun AccountEditDialog(
     val hasChanges = email.isNotEmpty() || currentPassword.isNotEmpty() ||
         newPassword.isNotEmpty() || confirmation.isNotEmpty()
     val requestDismiss = rememberConfirmation(
-        if (isEmail) "Discard your unsaved email change?" else "Discard your unsaved password change?",
+        if (isEmail) stringResource(R.string.discard_your_unsaved_email_change) else stringResource(R.string.discard_your_unsaved_password_change),
         hasChanges,
         onDismiss,
     )
     AlertDialog(
         onDismissRequest = { if (!state.isBusy) requestDismiss() },
-        title = { Text(if (isEmail) "Change email" else "Change password") },
+        title = { Text(if (isEmail) stringResource(R.string.change_email) else stringResource(R.string.change_password)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
                     if (isEmail) {
-                        Text("We will send a verification link to your new email address. Your email changes after you open it.")
+                        Text(stringResource(R.string.we_will_send_a_verification_link_to))
                         OutlinedTextField(
-                            value = email, onValueChange = { email = it }, label = { Text("New email") },
+                            value = email, onValueChange = { email = it }, label = { Text(stringResource(R.string.new_email)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                             singleLine = true, enabled = !state.isBusy,
                             shape = RoundedCornerShape(12.dp),
                         )
                     }
-                PasswordField("Current password", currentPassword, !state.isBusy) { currentPassword = it }
+                PasswordField(stringResource(R.string.current_password), currentPassword, !state.isBusy) { currentPassword = it }
                 if (!isEmail) {
-                    PasswordField("New password", newPassword, !state.isBusy) { newPassword = it }
-                    PasswordField("Confirm new password", confirmation, !state.isBusy) { confirmation = it }
+                    PasswordField(stringResource(R.string.new_password), newPassword, !state.isBusy) { newPassword = it }
+                    PasswordField(stringResource(R.string.confirm_new_password), confirmation, !state.isBusy) { confirmation = it }
                 }
                     if (state.isBusy) CircularProgressIndicator()
                     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -195,9 +196,9 @@ private fun AccountEditDialog(
             TextButton(enabled = !state.isBusy, onClick = {
                 if (isEmail) onChangeEmail(email, currentPassword)
                 else onChangePassword(currentPassword, newPassword, confirmation)
-            }) { Text(if (isEmail) "Send verification" else "Update password") }
+            }) { Text(if (isEmail) stringResource(R.string.send_verification) else stringResource(R.string.update_password)) }
         },
-        dismissButton = { TextButton(onClick = requestDismiss, enabled = !state.isBusy) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = requestDismiss, enabled = !state.isBusy) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

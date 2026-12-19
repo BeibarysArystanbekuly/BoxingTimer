@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.browse
 
+import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
@@ -37,32 +38,34 @@ import com.example.timerboxing.ui.theme.Spacing
 @Composable
 fun BrowseScreen(onExercises: () -> Unit) {
     val context = LocalContext.current
-    Scaffold(topBar = { TopAppBar(title = { Text("Browse") }) }) { innerPadding ->
+    val gymQuery = stringResource(R.string.boxing_gyms_near_me)
+    val mapsUnavailable = stringResource(R.string.install_google_maps_or_a_browser_to)
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.browse)) }) }) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentPadding = PaddingValues(Spacing.large),
             verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
             item {
-                Text("Explore your training", style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.explore_your_training), style = MaterialTheme.typography.headlineMedium)
             }
             item {
                 BrowseCard(
-                    title = "Exercises",
-                    description = "Discover exercises for your next workout",
+                    title = stringResource(R.string.exercises),
+                    description = stringResource(R.string.discover_exercises_for_your_next_workout),
                     icon = R.drawable.ic_workouts,
                     onClick = onExercises,
                 )
             }
             item {
                 BrowseCard(
-                    title = "Nearby gyms",
-                    description = "Search for boxing gyms in Google Maps",
+                    title = stringResource(R.string.nearby_gyms),
+                    description = stringResource(R.string.search_for_boxing_gyms_in_google_maps),
                     icon = R.drawable.ic_location,
                     onClick = {
                         val uri = "https://www.google.com/maps/search/".toUri().buildUpon()
                             .appendQueryParameter("api", "1")
-                            .appendQueryParameter("query", "boxing gyms near me")
+                            .appendQueryParameter("query", gymQuery)
                             .build()
                         val intent = Intent(Intent.ACTION_VIEW, uri)
                         try {
@@ -73,7 +76,7 @@ fun BrowseScreen(onExercises: () -> Unit) {
                             } catch (_: ActivityNotFoundException) {
                                 Toast.makeText(
                                     context,
-                                    "Install Google Maps or a browser to search.",
+                                    mapsUnavailable,
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             }

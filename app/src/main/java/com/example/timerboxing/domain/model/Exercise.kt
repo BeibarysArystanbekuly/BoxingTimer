@@ -6,7 +6,7 @@ data class Exercise(
     val categoryId: Int,
     val muscleIds: List<Int>,
     val equipmentIds: List<Int>,
-    val name: String = "Name unavailable",
+    val name: String = "",
     val description: String = "",
     val category: String = "",
     val muscles: List<String> = emptyList(),

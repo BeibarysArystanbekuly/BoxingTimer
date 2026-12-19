@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.profile
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.repository.ProfileRepository
@@ -47,7 +49,7 @@ data class ProfileUiState(
     }
 }
 
-class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() {
+class ProfileViewModel(private val strings: AppStrings, private val repository: ProfileRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(ProfileUiState(profile = repository.currentProfile))
     val uiState = _uiState.asStateFlow()
 
@@ -61,31 +63,31 @@ class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() 
 
     fun saveName(name: String) {
         val trimmedName = name.trim()
-        if (!validate(trimmedName.isNotEmpty() && trimmedName.length <= 80, "Enter a name between 1 and 80 characters.")) return
-        perform("Name updated.") { repository.saveName(trimmedName) }
+        if (!validate(trimmedName.isNotEmpty() && trimmedName.length <= 80, strings.get(R.string.enter_a_name_between_1_and_80))) return
+        perform(strings.get(R.string.name_updated)) { repository.saveName(trimmedName) }
     }
 
-    fun savePhoto(uri: String) = perform("Profile photo saved on this device.") {
+    fun savePhoto(uri: String) = perform(strings.get(R.string.profile_photo_saved_on_this_device)) {
         val photo = repository.savePhoto(uri)
         _uiState.value = _uiState.value.copy(photo = photo)
     }
 
     fun changeEmail(email: String, currentPassword: String) {
         val trimmedEmail = email.trim()
-        if (!validate(trimmedEmail.matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")), "Enter a valid email address.")) return
-        if (!validate(!trimmedEmail.equals(_uiState.value.profile.email, ignoreCase = true), "Enter a different email address.")) return
-        if (!validate(currentPassword.isNotEmpty(), "Enter your current password.")) return
-        perform("Verification sent to $trimmedEmail. Open the link to finish changing your email, then sign in again if prompted.") {
+        if (!validate(trimmedEmail.matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")), strings.get(R.string.enter_a_valid_email_address))) return
+        if (!validate(!trimmedEmail.equals(_uiState.value.profile.email, ignoreCase = true), strings.get(R.string.enter_a_different_email_address))) return
+        if (!validate(currentPassword.isNotEmpty(), strings.get(R.string.enter_your_current_password))) return
+        perform(strings.get(R.string.verification_sent, trimmedEmail)) {
             repository.changeEmail(trimmedEmail, currentPassword)
         }
     }
 
     fun changePassword(currentPassword: String, newPassword: String, confirmation: String) {
-        if (!validate(currentPassword.isNotEmpty(), "Enter your current password.")) return
-        if (!validate(newPassword.length >= 6, "Use at least 6 characters for your new password.")) return
-        if (!validate(newPassword == confirmation, "Passwords do not match.")) return
-        if (!validate(newPassword != currentPassword, "Choose a password different from your current password.")) return
-        perform("Password updated.") { repository.changePassword(currentPassword, newPassword) }
+        if (!validate(currentPassword.isNotEmpty(), strings.get(R.string.enter_your_current_password))) return
+        if (!validate(newPassword.length >= 6, strings.get(R.string.choose_a_new_password_minimum))) return
+        if (!validate(newPassword == confirmation, strings.get(R.string.passwords_do_not_match))) return
+        if (!validate(newPassword != currentPassword, strings.get(R.string.choose_a_password_different_from_your_current))) return
+        perform(strings.get(R.string.password_updated)) { repository.changePassword(currentPassword, newPassword) }
     }
 
     fun clearFeedback() {
@@ -113,9 +115,9 @@ class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() 
                 throw cancelled
             } catch (exception: Exception) {
                 val error = when (exception) {
-                    is IOException -> "Could not read or save your photo. Check device storage and choose the photo again."
-                    is SecurityException -> "Photo access expired. Please choose the photo again."
-                    else -> exception.toUserMessage()
+                    is IOException -> strings.get(R.string.could_not_read_or_save_your_photo)
+                    is SecurityException -> strings.get(R.string.photo_access_expired_please_choose_the_photo)
+                    else -> exception.toUserMessage(strings)
                 }
                 _uiState.value = _uiState.value.copy(error = error, message = null)
             } finally {

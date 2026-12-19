@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.auth
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.repository.AuthRepository
@@ -15,7 +17,7 @@ data class AuthUiState(
     val userId: String? = null,
 )
 
-class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
+class AuthViewModel(private val strings: AppStrings, private val repository: AuthRepository) : ViewModel() {
     private val _uiState = MutableStateFlow(AuthUiState(userId = repository.currentUserId))
     val uiState = _uiState.asStateFlow()
 
@@ -31,10 +33,10 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
         if (_uiState.value.isLoading) return
         val normalizedEmail = email.trim()
         val error = when {
-            normalizedEmail.isBlank() || password.isEmpty() -> "Enter your email and password."
-            !normalizedEmail.matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) -> "Enter a valid email address."
-            isSignUp && password.length < 6 -> "Use at least 6 characters for your password."
-            isSignUp && password != confirmation -> "Passwords do not match."
+            normalizedEmail.isBlank() || password.isEmpty() -> strings.get(R.string.enter_your_email_and_password)
+            !normalizedEmail.matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) -> strings.get(R.string.enter_a_valid_email_address)
+            isSignUp && password.length < 6 -> strings.get(R.string.use_at_least_6_characters_for_your)
+            isSignUp && password != confirmation -> strings.get(R.string.passwords_do_not_match)
             else -> null
         }
         if (error != null) {
@@ -50,7 +52,7 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = exception.toUserMessage()) }
+                _uiState.update { it.copy(isLoading = false, error = exception.toUserMessage(strings)) }
             }
         }
     }

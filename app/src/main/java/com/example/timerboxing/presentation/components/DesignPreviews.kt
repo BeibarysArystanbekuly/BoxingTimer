@@ -1,11 +1,13 @@
 package com.example.timerboxing.presentation.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.timerboxing.R
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import com.example.timerboxing.data.remote.workoutPresets
+import com.example.timerboxing.domain.model.Workout
 import com.example.timerboxing.domain.model.Exercise
 import com.example.timerboxing.domain.repository.UserProfile
 import com.example.timerboxing.presentation.UiState
@@ -28,6 +30,7 @@ import com.example.timerboxing.ui.theme.TImerBoxingTheme
 @Preview(name = "Large text", showBackground = true, widthDp = 320, fontScale = 1.5f)
 private annotation class DesignPreview
 
+private val previewWorkout = Workout(1, "Classic Boxing", "Boxing", 10, 180, 60)
 private val previewProfile = ProfileUiState(profile = UserProfile("Alex Morgan", "alex@example.com"))
 
 @DesignPreview
@@ -40,7 +43,7 @@ private fun BrowseDesignPreview() {
 @Composable
 private fun ProfileDesignPreview() {
     TImerBoxingTheme(dynamicColor = false) {
-        ProfileScreen(previewProfile, null, {}, {}, "Notification settings", {}, {}, {})
+        ProfileScreen(previewProfile, null, {}, {}, stringResource(R.string.notification_settings), {}, {}, {})
     }
 }
 
@@ -77,10 +80,10 @@ private fun ExercisesDesignPreview(@PreviewParameter(ExercisePreviewStates::clas
 
 class TimerPreviewStates : PreviewParameterProvider<WorkoutDetailUiState> {
     override val values = WorkoutPhase.entries.asSequence().map { phase ->
-        WorkoutDetailUiState(workout = workoutPresets.first(), phase = phase,
+        WorkoutDetailUiState(workout = previewWorkout, phase = phase,
             remainingSeconds = 90, isLoading = false,
             isRunning = phase != WorkoutPhase.READY && phase != WorkoutPhase.FINISHED)
-    } + sequenceOf(WorkoutDetailUiState(workout = workoutPresets.first(), phase = WorkoutPhase.WORK,
+    } + sequenceOf(WorkoutDetailUiState(workout = previewWorkout, phase = WorkoutPhase.WORK,
         remainingSeconds = 45, isRunning = false, isLoading = false))
 }
 
@@ -94,7 +97,7 @@ private fun TimerDesignPreview(@PreviewParameter(TimerPreviewStates::class) stat
 @Composable
 private fun SettingsDesignPreview() {
     TImerBoxingTheme(dynamicColor = false) {
-        WorkoutSettingsScreen(WorkoutSettingsUiState(draft = settingsDraft(workoutPresets.first()),
+        WorkoutSettingsScreen(WorkoutSettingsUiState(draft = settingsDraft(previewWorkout),
             isLoading = false), {}, {}, { _, _ -> }, {}, {})
     }
 }

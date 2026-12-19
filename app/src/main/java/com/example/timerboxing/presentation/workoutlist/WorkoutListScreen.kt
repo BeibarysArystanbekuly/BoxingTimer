@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.workoutlist
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,7 @@ import androidx.compose.ui.res.painterResource
 import com.example.timerboxing.R
 import com.example.timerboxing.domain.model.Workout
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.timerboxing.data.remote.workoutPresets
+import com.example.timerboxing.presentation.components.previewWorkouts
 import com.example.timerboxing.presentation.UiState
 import com.example.timerboxing.presentation.workoutlist.components.WorkoutCard
 import com.example.timerboxing.ui.theme.Spacing
@@ -72,7 +73,7 @@ fun WorkoutListScreen(
     var sortMenuExpanded by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Workouts") })
+            TopAppBar(title = { Text(stringResource(R.string.workouts)) })
         },
         floatingActionButton = {
             FloatingActionButton(
@@ -80,7 +81,7 @@ fun WorkoutListScreen(
                 shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.secondary,
                 contentColor = MaterialTheme.colorScheme.onSecondary,
-                modifier = Modifier.semantics { contentDescription = "Create workout" },
+                modifier = stringResource(R.string.create_workout).let { label -> Modifier.semantics { contentDescription = label } },
             ) {
                 Text("+", fontSize = 32.sp)
             }
@@ -96,22 +97,22 @@ fun WorkoutListScreen(
                 OutlinedTextField(
                     value = uiState.searchQuery,
                     onValueChange = onSearchChange,
-                    label = { Text("Search workouts") },
+                    label = { Text(stringResource(R.string.search_workouts)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Box {
                     TextButton(onClick = { sortMenuExpanded = true }) {
                         Icon(painterResource(R.drawable.ic_sort), contentDescription = null)
-                        Text("Sort", modifier = Modifier.padding(start = Spacing.medium))
+                        Text(stringResource(R.string.sort), modifier = Modifier.padding(start = Spacing.medium))
                     }
                     DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
                         WorkoutSortOrder.entries.forEach { order ->
                             DropdownMenuItem(
                                 text = { Text(when (order) {
-                                    WorkoutSortOrder.DEFAULT -> "Default"
-                                    WorkoutSortOrder.NAME -> "By name"
-                                    WorkoutSortOrder.TIME -> "By time"
+                                    WorkoutSortOrder.DEFAULT -> stringResource(R.string.sort_default)
+                                    WorkoutSortOrder.NAME -> stringResource(R.string.by_name)
+                                    WorkoutSortOrder.TIME -> stringResource(R.string.by_time)
                                 }) },
                                 leadingIcon = {
                                     RadioButton(selected = uiState.sortOrder == order, onClick = null)
@@ -129,14 +130,14 @@ fun WorkoutListScreen(
                 UiState.Loading -> item { CircularProgressIndicator() }
                 is UiState.Error -> item {
                     Text(content.message, color = MaterialTheme.colorScheme.error)
-                    Button(onClick = onRetry) { Text("Retry") }
+                    Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                 }
                 is UiState.Success -> {
                     if (content.items.isEmpty()) {
                         item {
                             com.example.timerboxing.presentation.components.EmptyState(
                                 icon = R.drawable.ic_workouts,
-                                message = "No workouts match your search."
+                                message = stringResource(R.string.no_workouts_match_your_search)
                             )
                         }
                     }
@@ -159,7 +160,7 @@ fun WorkoutListScreen(
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(workout.name, style = MaterialTheme.typography.titleLarge)
-                    Text("Choose an action", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.choose_an_action), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             text = {
@@ -174,7 +175,7 @@ fun WorkoutListScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Rename workout")
+                        Text(stringResource(R.string.rename_workout))
                     }
                     OutlinedButton(
                         onClick = {
@@ -186,13 +187,13 @@ fun WorkoutListScreen(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Delete workout")
+                        Text(stringResource(R.string.delete_workout))
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { workoutOptions = null }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )
@@ -201,12 +202,12 @@ fun WorkoutListScreen(
     if (uiState.workoutToRename != null) {
         AlertDialog(
             onDismissRequest = onDismissRename,
-            title = { Text("Rename workout") },
+            title = { Text(stringResource(R.string.rename_workout)) },
             text = {
                 OutlinedTextField(
                     value = uiState.renameName,
                     onValueChange = onRenameNameChange,
-                    label = { Text("Workout name") },
+                    label = { Text(stringResource(R.string.workout_name)) },
                     singleLine = true,
                     enabled = !uiState.isRenaming,
                     isError = uiState.renameError != null,
@@ -218,10 +219,10 @@ fun WorkoutListScreen(
                 TextButton(
                     onClick = onRenameWorkout,
                     enabled = !uiState.isRenaming && uiState.renameName.isNotBlank(),
-                ) { Text(if (uiState.isRenaming) "Renaming…" else "Rename") }
+                ) { Text(if (uiState.isRenaming) stringResource(R.string.renaming) else stringResource(R.string.rename)) }
             },
             dismissButton = {
-                TextButton(onClick = onDismissRename, enabled = !uiState.isRenaming) { Text("Cancel") }
+                TextButton(onClick = onDismissRename, enabled = !uiState.isRenaming) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -229,21 +230,21 @@ fun WorkoutListScreen(
     uiState.workoutToDelete?.let { workout ->
         AlertDialog(
             onDismissRequest = onDismissDelete,
-            title = { Text("Delete workout?") },
+            title = { Text(stringResource(R.string.delete_workout_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    Text("Delete \"${workout.name}\"?")
+                    Text(stringResource(R.string.delete_workout_confirmation, workout.name))
                     uiState.deleteError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = onDeleteWorkout, enabled = !uiState.isDeleting) {
-                    Text(if (uiState.isDeleting) "Deleting…" else "Delete")
+                    Text(if (uiState.isDeleting) stringResource(R.string.deleting) else stringResource(R.string.delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = onDismissDelete, enabled = !uiState.isDeleting) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             },
         )
@@ -252,13 +253,13 @@ fun WorkoutListScreen(
     if (uiState.isCreateDialogOpen) {
         AlertDialog(
             onDismissRequest = onDismissCreate,
-            title = { Text("Profile name") },
+            title = { Text(stringResource(R.string.profile_name)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     OutlinedTextField(
                         value = uiState.newWorkoutName,
                         onValueChange = onNewWorkoutNameChange,
-                        label = { Text("Input new profile name") },
+                        label = { Text(stringResource(R.string.input_new_profile_name)) },
                         singleLine = true,
                         enabled = !uiState.isCreating,
                         isError = uiState.createError != null,
@@ -277,7 +278,7 @@ fun WorkoutListScreen(
                             contentColor = MaterialTheme.colorScheme.onSecondary,
                         ),
                     ) {
-                        Text(if (uiState.isCreating) "Creating…" else "Create!")
+                        Text(if (uiState.isCreating) stringResource(R.string.creating) else stringResource(R.string.create))
                     }
                 }
             },
@@ -288,13 +289,13 @@ fun WorkoutListScreen(
 @Preview(showBackground = true)
 @Composable
 fun WorkoutListPreview() {
-    TImerBoxingTheme(dynamicColor = false) { WorkoutListScreen(WorkoutListUiState(content = UiState.Success(workoutPresets))) }
+    TImerBoxingTheme(dynamicColor = false) { WorkoutListScreen(WorkoutListUiState(content = UiState.Success(previewWorkouts()))) }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun WorkoutListDarkPreview() {
-    TImerBoxingTheme(dynamicColor = false) { WorkoutListScreen(WorkoutListUiState(content = UiState.Success(workoutPresets))) }
+    TImerBoxingTheme(dynamicColor = false) { WorkoutListScreen(WorkoutListUiState(content = UiState.Success(previewWorkouts()))) }
 }
 
 @Preview(showBackground = true)
@@ -312,5 +313,5 @@ fun LoadingWorkoutListPreview() {
 @Preview(showBackground = true)
 @Composable
 fun ErrorWorkoutListPreview() {
-    TImerBoxingTheme { WorkoutListScreen(WorkoutListUiState(content = UiState.Error("Could not load workouts."))) }
+    TImerBoxingTheme { WorkoutListScreen(WorkoutListUiState(content = UiState.Error(stringResource(R.string.could_not_load_workouts)))) }
 }

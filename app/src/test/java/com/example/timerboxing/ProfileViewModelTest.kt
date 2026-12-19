@@ -34,7 +34,7 @@ class ProfileViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun model() = ProfileViewModel(repository).also { store.put("profile", it) }
+    private fun model() = ProfileViewModel(testStrings, repository).also { store.put("profile", it) }
 
     @Test
     fun nameValidationAndTrimming() = runTest(dispatcher) {

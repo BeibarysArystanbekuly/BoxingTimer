@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.notes
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.model.Note
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotesViewModel(
+    private val strings: AppStrings,
     private val repository: NotesRepository,
     private val analytics: AppAnalytics,
 ) : ViewModel() {
@@ -31,7 +34,7 @@ class NotesViewModel(
         repository.observe()
             .map<List<Note>, UiState<Note>> { UiState.Success(it) }
             .onStart { emit(UiState.Loading) }
-            .catch { emit(UiState.Error(it.message ?: "Could not load notes.")) }
+            .catch { emit(UiState.Error(it.message ?: strings.get(R.string.could_not_load_notes))) }
     }
 
     val uiState: StateFlow<NotesUiState> = combine(content, editor) { notes, state ->
@@ -47,7 +50,7 @@ class NotesViewModel(
     fun onAdd() {
         val title = editor.value.title.trim()
         if (title.isEmpty()) {
-            editor.update { it.copy(actionError = "Enter a note.") }
+            editor.update { it.copy(actionError = strings.get(R.string.enter_a_note)) }
             return
         }
         mutate {
@@ -70,7 +73,7 @@ class NotesViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                editor.update { it.copy(actionError = exception.message ?: "Could not save changes. Try again.") }
+                editor.update { it.copy(actionError = exception.message ?: strings.get(R.string.could_not_save_changes_try_again)) }
             } finally {
                 editor.update { it.copy(isSaving = false) }
             }

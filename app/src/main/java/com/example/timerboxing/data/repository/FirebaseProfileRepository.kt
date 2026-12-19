@@ -1,5 +1,6 @@
 package com.example.timerboxing.data.repository
 
+import com.example.timerboxing.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -25,7 +26,7 @@ class FirebaseProfileRepository(
     private val auth: FirebaseAuth,
     private val context: Context,
 ) : ProfileRepository {
-    private fun user() = checkNotNull(auth.currentUser) { "Sign in again to edit your profile." }
+    private fun user() = checkNotNull(auth.currentUser) { context.getString(R.string.sign_in_again_to_edit_your_profile) }
 
     override val currentProfile: UserProfile
         get() = auth.currentUser?.let {
@@ -102,14 +103,14 @@ class FirebaseProfileRepository(
         } else {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            require(options.outWidth > 0 && options.outHeight > 0) { "Choose a valid image." }
+            require(options.outWidth > 0 && options.outHeight > 0) { context.getString(R.string.choose_a_valid_image) }
             options.inJustDecodeBounds = false
             options.inSampleSize = 1
             while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 512) {
                 options.inSampleSize *= 2
             }
             requireNotNull(resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }) {
-                "Could not read this photo. Choose another image."
+                context.getString(R.string.could_not_read_this_photo_choose_another)
             }
         }
         try {

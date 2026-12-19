@@ -37,7 +37,7 @@ class ExerciseRepositoryTest {
             }
         }
 
-        val items = ExerciseRepositoryImpl(api).getItems()
+        val items = ExerciseRepositoryImpl(testStrings, api).getItems()
 
         assertEquals(listOf(0, 1), offsets)
         assertEquals(
@@ -69,7 +69,7 @@ class ExerciseRepositoryTest {
                 2, null, null, listOf(entry, entry.copy(id = 2, translations = emptyList())))
         }
 
-        val items = ExerciseRepositoryImpl(api).getItems()
+        val items = ExerciseRepositoryImpl(testStrings, api).getItems()
 
         assertEquals(1, items.size)
         assertEquals("Curl", items.single().name)
@@ -87,7 +87,7 @@ class ExerciseRepositoryTest {
         }
 
         try {
-            ExerciseRepositoryImpl(api).getItems()
+            ExerciseRepositoryImpl(testStrings, api).getItems()
             fail("Expected the API failure")
         } catch (exception: IOException) {
             assertSame(failure, exception)

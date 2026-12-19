@@ -6,7 +6,7 @@ enum class WorkoutSetting { ROUNDS, WORK, REST, PREPARE, WARNING, PERIODIC }
 
 data class SettingField(
     val setting: WorkoutSetting,
-    val label: String,
+    @param:androidx.annotation.StringRes val label: Int,
     val value: String,
     val isDuration: Boolean
 )

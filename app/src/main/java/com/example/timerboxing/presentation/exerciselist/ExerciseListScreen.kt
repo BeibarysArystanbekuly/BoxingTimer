@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.exerciselist
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -41,8 +42,8 @@ fun ExerciseListScreen(
     onExerciseClick: (Exercise) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     onSavedExercises: (() -> Unit)? = null,
-    title: String = "Exercises",
-    emptyMessage: String = "No exercises available.",
+    title: String = stringResource(R.string.exercises),
+    emptyMessage: String = stringResource(R.string.no_exercises_available),
 ) {
     Scaffold(
         topBar = {
@@ -51,13 +52,13 @@ fun ExerciseListScreen(
                 actions = {
                     if (onSavedExercises != null) {
                         IconButton(onClick = onSavedExercises) {
-                            Icon(painterResource(R.drawable.ic_bookmark), contentDescription = "Saved exercises")
+                            Icon(painterResource(R.drawable.ic_bookmark), contentDescription = stringResource(R.string.saved_exercises))
                         }
                     }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                     }
                 }
             )
@@ -95,7 +96,7 @@ fun ExerciseListScreen(
                         verticalArrangement = Arrangement.spacedBy(Spacing.medium)
                     ) {
                         Text(state.message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                        Button(onClick = onRetry) { Text("Retry") }
+                        Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                     }
                 }
             }
@@ -105,13 +106,13 @@ fun ExerciseListScreen(
 
 @Composable
 private fun ExerciseCard(exercise: Exercise, onClick: () -> Unit) {
-    SectionCard(modifier = Modifier.clickable(onClickLabel = "View exercise", onClick = onClick)) {
-        Text(exercise.name, style = MaterialTheme.typography.titleLarge,
+    SectionCard(modifier = Modifier.clickable(onClickLabel = stringResource(R.string.view_exercise), onClick = onClick)) {
+        Text(exercise.name.ifBlank { stringResource(R.string.exercise_name_unavailable) }, style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold)
         Text(exercise.category, color = MaterialTheme.colorScheme.primary)
-        Text(exercise.equipment.joinToString().ifBlank { "Equipment not specified" },
+        Text(exercise.equipment.joinToString().ifBlank { stringResource(R.string.equipment_not_specified) },
             style = MaterialTheme.typography.bodyMedium)
-        Text("View instructions and tips", style = MaterialTheme.typography.labelLarge,
+        Text(stringResource(R.string.view_instructions_and_tips), style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary)
     }
 }

@@ -44,7 +44,7 @@ class NotesViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun model() = NotesViewModel(repository, analytics).also { store.put("notes", it) }
+    private fun model() = NotesViewModel(testStrings, repository, analytics).also { store.put("notes", it) }
 
     @Test
     fun liveUpdatesReplaceTheListAndRetryRecoversFromListenerFailure() = runTest(dispatcher) {

@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.workoutsettings
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -23,16 +25,16 @@ internal fun settingsDraft(workout: Workout) = WorkoutSettingsDraft(
     workout = workout,
     restWarning = workout.restWarningEnabled,
     fields = listOf(
-        SettingField(WorkoutSetting.ROUNDS, "Number of rounds", workout.rounds.toString(), false),
-        SettingField(WorkoutSetting.WORK, "Round duration", formatDuration(workout.workSeconds), true),
-        SettingField(WorkoutSetting.REST, "Rest duration", formatDuration(workout.restSeconds), true),
-        SettingField(WorkoutSetting.WARNING, "Round warning (time remaining)", formatDuration(workout.roundWarningSeconds), true),
-        SettingField(WorkoutSetting.PERIODIC, "Periodic alert interval", formatDuration(workout.periodicAlertSeconds), true),
-        SettingField(WorkoutSetting.PREPARE, "Preparation time", formatDuration(workout.prepareSeconds), true)
+        SettingField(WorkoutSetting.ROUNDS, R.string.number_of_rounds, workout.rounds.toString(), false),
+        SettingField(WorkoutSetting.WORK, R.string.round_duration, formatDuration(workout.workSeconds), true),
+        SettingField(WorkoutSetting.REST, R.string.rest_duration, formatDuration(workout.restSeconds), true),
+        SettingField(WorkoutSetting.WARNING, R.string.round_warning_time_remaining, formatDuration(workout.roundWarningSeconds), true),
+        SettingField(WorkoutSetting.PERIODIC, R.string.periodic_alert_interval, formatDuration(workout.periodicAlertSeconds), true),
+        SettingField(WorkoutSetting.PREPARE, R.string.preparation_time, formatDuration(workout.prepareSeconds), true)
     )
 )
 
-private fun validateDraft(draft: WorkoutSettingsDraft): Map<WorkoutSetting, String> {
+private fun validateDraft(draft: WorkoutSettingsDraft, strings: AppStrings): Map<WorkoutSetting, String> {
     val workLimit = (parseDuration(draft.fields.first { it.setting == WorkoutSetting.WORK }.value) ?: 1).coerceIn(1, 3600)
     return buildMap {
         draft.fields.forEach { field ->
@@ -41,14 +43,15 @@ private fun validateDraft(draft: WorkoutSettingsDraft): Map<WorkoutSetting, Stri
                 else field.value.toIntOrNull()?.let { it in range } == true
             if (!valid) {
                 put(field.setting, if (field.isDuration)
-                    "Use MM:SS, from ${formatDuration(range.first)} to ${formatDuration(range.last)}"
-                    else "Enter ${range.first}-${range.last} rounds")
+                    strings.get(R.string.duration_range_error, formatDuration(range.first), formatDuration(range.last))
+                    else strings.get(R.string.rounds_range_error, range.first, range.last))
             }
         }
     }
 }
 
 class WorkoutSettingsViewModel(
+    private val strings: AppStrings,
     private val repository: WorkoutRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -74,12 +77,12 @@ class WorkoutSettingsViewModel(
             try {
                 val draft = repository.getItems().find { it.id == workoutId }?.let(::settingsDraft)
                 _uiState.update {
-                    it.copy(draft = draft, validationErrors = draft?.let(::validateDraft).orEmpty(), isLoading = false)
+                    it.copy(draft = draft, validationErrors = draft?.let { validateDraft(it, strings) }.orEmpty(), isLoading = false)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = exception.message ?: "Could not load settings.") }
+                _uiState.update { it.copy(isLoading = false, error = exception.message ?: strings.get(R.string.could_not_load_settings)) }
             }
         }
     }
@@ -92,7 +95,7 @@ class WorkoutSettingsViewModel(
         if (value.length > (if (field.isDuration) 5 else 4) ||
             !value.all { it in '0'..'9' || (field.isDuration && it == ':') }) return
         val updated = draft.copy(fields = draft.fields.map { if (it.setting == setting) it.copy(value = value) else it })
-        _uiState.update { it.copy(draft = updated, validationErrors = validateDraft(updated), error = null) }
+        _uiState.update { it.copy(draft = updated, validationErrors = validateDraft(updated, strings), error = null) }
     }
 
     fun onRestWarningChange(enabled: Boolean) {
@@ -104,7 +107,7 @@ class WorkoutSettingsViewModel(
         val state = _uiState.value
         val draft = state.draft ?: return
         if (state.isSaving || state.isLoading || saveCompleted) return
-        val errors = validateDraft(draft)
+        val errors = validateDraft(draft, strings)
         _uiState.update { it.copy(validationErrors = errors) }
         if (errors.isNotEmpty()) return
         fun value(setting: WorkoutSetting) = draft.fields.first { it.setting == setting }.value
@@ -128,7 +131,7 @@ class WorkoutSettingsViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                _uiState.update { it.copy(isSaving = false, error = exception.message ?: "Could not save settings.") }
+                _uiState.update { it.copy(isSaving = false, error = exception.message ?: strings.get(R.string.could_not_save_settings)) }
             }
         }
     }

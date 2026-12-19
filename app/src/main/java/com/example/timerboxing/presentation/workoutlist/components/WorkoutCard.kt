@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.workoutlist.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.timerboxing.R
-import com.example.timerboxing.data.remote.workoutPresets
+import com.example.timerboxing.presentation.components.previewWorkouts
 import com.example.timerboxing.domain.model.Workout
 import com.example.timerboxing.presentation.format.formatDuration
 import com.example.timerboxing.ui.theme.Spacing
@@ -49,7 +50,7 @@ fun WorkoutCard(
         modifier = modifier.fillMaxWidth().combinedClickable(
             onClick = onClick,
             onLongClick = onLongClick,
-            onLongClickLabel = "Workout options",
+            onLongClickLabel = stringResource(R.string.workout_options),
         ),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
@@ -77,7 +78,7 @@ fun WorkoutCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Total ${formatDuration(workout.totalSeconds)}",
+                        text = stringResource(R.string.workout_total, formatDuration(workout.totalSeconds)),
                         style = MaterialTheme.typography.labelMedium,
                         color = WorkoutBlue,
                         fontWeight = FontWeight.SemiBold,
@@ -92,7 +93,7 @@ fun WorkoutCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(R.drawable.ic_play),
-                            contentDescription = "Start Workout",
+                            contentDescription = stringResource(R.string.start_workout_card),
                             tint = OnWorkoutBlueContainer,
                             modifier = Modifier.size(18.dp),
                         )
@@ -106,17 +107,17 @@ fun WorkoutCard(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
                 StatBadge(
-                    label = "ROUNDS",
+                    label = stringResource(R.string.rounds),
                     value = workout.rounds.toString(),
                     modifier = Modifier.weight(1f),
                 )
                 StatBadge(
-                    label = "WORK",
+                    label = stringResource(R.string.work_uppercase),
                     value = formatDuration(workout.workSeconds),
                     modifier = Modifier.weight(1f),
                 )
                 StatBadge(
-                    label = "REST",
+                    label = stringResource(R.string.rest_uppercase),
                     value = formatDuration(workout.restSeconds),
                     modifier = Modifier.weight(1f),
                 )
@@ -165,7 +166,7 @@ private fun StatBadge(
 fun WorkoutCardLightPreview() {
     TImerBoxingTheme(dynamicColor = false) {
         Box(modifier = Modifier.padding(16.dp)) {
-            WorkoutCard(workout = workoutPresets.first())
+            WorkoutCard(workout = previewWorkouts().first())
         }
     }
 }
@@ -175,7 +176,7 @@ fun WorkoutCardLightPreview() {
 fun WorkoutCardDarkPreview() {
     TImerBoxingTheme(dynamicColor = false) {
         Box(modifier = Modifier.padding(16.dp)) {
-            WorkoutCard(workout = workoutPresets.first())
+            WorkoutCard(workout = previewWorkouts().first())
         }
     }
 }

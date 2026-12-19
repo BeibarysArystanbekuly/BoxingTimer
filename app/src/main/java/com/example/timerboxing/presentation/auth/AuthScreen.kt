@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.auth
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -51,15 +52,15 @@ fun AuthScreen(
         ) {
             SectionCard {
                 IconBadge(R.drawable.ic_workouts)
-                Text("Timer Boxing", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                Text(if (isSignUp) "Create your account" else "Welcome back",
+                Text(stringResource(R.string.timer_boxing), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                Text(if (isSignUp) stringResource(R.string.create_your_account) else stringResource(R.string.welcome_back),
                     style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SectionCard {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it; onClearError() },
-                    label = { Text("Email") },
+                    label = { Text(stringResource(R.string.email)) },
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true,
@@ -70,7 +71,7 @@ fun AuthScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; onClearError() },
-                    label = { Text("Password") },
+                    label = { Text(stringResource(R.string.password)) },
                     shape = RoundedCornerShape(12.dp),
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -83,7 +84,7 @@ fun AuthScreen(
                     OutlinedTextField(
                         value = confirmation,
                         onValueChange = { confirmation = it; onClearError() },
-                        label = { Text("Confirm password") },
+                        label = { Text(stringResource(R.string.confirm_password)) },
                         shape = RoundedCornerShape(12.dp),
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -99,7 +100,7 @@ fun AuthScreen(
                     onClick = { onSubmit(email, password, confirmation, isSignUp) },
                     enabled = !state.isLoading,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (isSignUp) "Sign up" else "Log in") }
+                ) { Text(if (isSignUp) stringResource(R.string.sign_up) else stringResource(R.string.log_in)) }
                 TextButton(
                     onClick = {
                         isSignUp = !isSignUp
@@ -108,7 +109,7 @@ fun AuthScreen(
                         onClearError()
                     },
                     enabled = !state.isLoading
-                ) { Text(if (isSignUp) "Already have an account? Log in" else "New here? Sign up") }
+                ) { Text(if (isSignUp) stringResource(R.string.already_have_an_account_log_in) else stringResource(R.string.new_here_sign_up)) }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.workoutsettings
 
+import androidx.compose.ui.res.stringResource
+import com.example.timerboxing.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import com.example.timerboxing.presentation.components.rememberConfirmation
@@ -30,7 +32,7 @@ fun WorkoutSettingsRoute(
         }
     }
     val hasChanges = state.draft?.let { it != settingsDraft(it.workout) } == true
-    val requestBack = rememberConfirmation("Discard your unsaved workout changes?", hasChanges, onBack)
+    val requestBack = rememberConfirmation(stringResource(R.string.discard_your_unsaved_workout_changes), hasChanges, onBack)
     BackHandler(enabled = hasChanges || state.isSaving) {
         if (!state.isSaving) requestBack()
     }

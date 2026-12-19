@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.workoutsettings
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -41,7 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.timerboxing.R
-import com.example.timerboxing.data.remote.workoutPresets
+import com.example.timerboxing.presentation.components.previewWorkouts
 import com.example.timerboxing.ui.theme.Spacing
 import com.example.timerboxing.ui.theme.TImerBoxingTheme
 
@@ -59,10 +60,10 @@ fun WorkoutSettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Workout settings") },
+                title = { Text(stringResource(R.string.workout_settings)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back to workout")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back_to_workout))
                     }
                 }
             )
@@ -76,8 +77,8 @@ fun WorkoutSettingsScreen(
             if (uiState.isLoading) {
                 CircularProgressIndicator()
             } else if (draft == null) {
-                Text(uiState.error ?: "This workout is unavailable. Go back and choose another workout.")
-                if (uiState.error != null) Button(onClick = onRetry) { Text("Retry") }
+                Text(uiState.error ?: stringResource(R.string.this_workout_is_unavailable_go_back_and))
+                if (uiState.error != null) Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
             } else {
                 Text(draft.workout.name, style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
@@ -97,12 +98,12 @@ fun WorkoutSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Spacing.large)
                     ) {
-                        Text("Signal with 10 seconds of rest remaining",
+                        Text(stringResource(R.string.signal_with_10_seconds_of_rest_remaining),
                             modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         Switch(checked = draft.restWarning, onCheckedChange = onRestWarningChange,
                             enabled = !uiState.isSaving)
                     }
-                    Text("Alerts use your device's media volume. New settings apply after resetting the timer or starting a new session.",
+                    Text(stringResource(R.string.alerts_use_your_device_s_media_volume),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -113,7 +114,7 @@ fun WorkoutSettingsScreen(
                     shape = RoundedCornerShape(16.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                ) { Text(if (uiState.isSaving) "Saving..." else "Save settings") }
+                ) { Text(if (uiState.isSaving) stringResource(R.string.saving) else stringResource(R.string.save_settings)) }
             }
         }
     }
@@ -139,7 +140,7 @@ fun SettingInputField(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
                 ) {
-                    Text(field.label, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(field.label), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
                     Text(field.value, style = MaterialTheme.typography.titleMedium)
                     Icon(painterResource(R.drawable.ic_dropdown), contentDescription = null)
                 }
@@ -148,7 +149,7 @@ fun SettingInputField(
         }
         if (showPicker && enabled) {
             DurationPickerDialog(
-                title = field.label,
+                title = stringResource(field.label),
                 initialSeconds = parseDuration(field.value) ?: durationRange.first,
                 range = durationRange,
                 onDismiss = { showPicker = false },
@@ -164,12 +165,12 @@ fun SettingInputField(
         value = field.value,
         onValueChange = onValueChange,
         enabled = enabled,
-        label = { Text(field.label) },
+        label = { Text(stringResource(field.label)) },
         shape = RoundedCornerShape(12.dp),
         singleLine = true,
         isError = error != null,
         keyboardOptions = KeyboardOptions(keyboardType = if (field.isDuration) KeyboardType.Ascii else KeyboardType.Number),
-        supportingText = { Text(error ?: if (field.isDuration) "MM:SS - Minutes:seconds" else "1-99 rounds") },
+        supportingText = { Text(error ?: if (field.isDuration) stringResource(R.string.mm_ss_minutes_seconds) else stringResource(R.string.rounds_range_hint)) },
         modifier = Modifier.fillMaxWidth()
     )
 }
@@ -181,7 +182,7 @@ private fun SettingsPreview(state: WorkoutSettingsUiState) {
 
 @Preview(showBackground = true)
 @Composable
-fun WorkoutSettingsPreview() = SettingsPreview(WorkoutSettingsUiState(draft = settingsDraft(workoutPresets.first()), isLoading = false))
+fun WorkoutSettingsPreview() = SettingsPreview(WorkoutSettingsUiState(draft = settingsDraft(previewWorkouts().first()), isLoading = false))
 
 @Preview(showBackground = true)
 @Composable
@@ -193,4 +194,4 @@ fun EmptySettingsPreview() = SettingsPreview(WorkoutSettingsUiState(isLoading = 
 
 @Preview(showBackground = true)
 @Composable
-fun ErrorSettingsPreview() = SettingsPreview(WorkoutSettingsUiState(isLoading = false, error = "Could not load settings."))
+fun ErrorSettingsPreview() = SettingsPreview(WorkoutSettingsUiState(isLoading = false, error = stringResource(R.string.could_not_load_settings)))

@@ -1,5 +1,6 @@
 package com.example.timerboxing
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.SnackbarHost
@@ -67,10 +68,11 @@ private fun AuthenticatedApp(userId: String, onSignOut: () -> Unit) {
     val state by model.uiState.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     LaunchedEffect(model) { model.sync() }
+    val retryLabel = stringResource(R.string.retry)
     val syncError = state.syncError
     LaunchedEffect(model, syncError) {
         if (syncError != null) {
-            val result = snackbarHost.showSnackbar(syncError, actionLabel = "Retry", withDismissAction = true)
+            val result = snackbarHost.showSnackbar(syncError, actionLabel = retryLabel, withDismissAction = true)
             model.onSyncErrorDismissed(retry = result == SnackbarResult.ActionPerformed)
         }
     }
@@ -96,7 +98,7 @@ private fun AuthenticatedApp(userId: String, onSignOut: () -> Unit) {
                                 }
                             },
                             icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                            label = { Text(tab.label) },
+                            label = { Text(stringResource(tab.label)) },
                         )
                     }
                 }
@@ -113,12 +115,12 @@ private fun AuthenticatedApp(userId: String, onSignOut: () -> Unit) {
     }
 }
 
-private data class MainTab(val route: String, val label: String, val icon: Int)
+private data class MainTab(val route: String, @param:androidx.annotation.StringRes val label: Int, val icon: Int)
 
 private val mainTabs = listOf(
-    MainTab("workouts", "Workouts", R.drawable.ic_workouts),
-    MainTab("browse", "Browse", R.drawable.ic_browse),
-    MainTab("profile", "Profile", R.drawable.ic_profile),
+    MainTab("workouts", R.string.workouts, R.drawable.ic_workouts),
+    MainTab("browse", R.string.browse, R.drawable.ic_browse),
+    MainTab("profile", R.string.profile, R.drawable.ic_profile),
 )
 
 @Composable

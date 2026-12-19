@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.workoutdetail
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
@@ -28,6 +30,7 @@ import kotlinx.coroutines.launch
 data class WorkoutSoundEvent(val id: Long, val createdAtMillis: Long, val sounds: List<WorkoutSound>)
 
 class WorkoutDetailViewModel(
+    private val strings: AppStrings,
     private val repository: WorkoutRepository,
     savedStateHandle: SavedStateHandle,
     private val clock: () -> Long = SystemClock::elapsedRealtime
@@ -74,7 +77,7 @@ class WorkoutDetailViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = exception.message ?: "Could not load workout.") }
+                _uiState.update { it.copy(isLoading = false, error = exception.message ?: strings.get(R.string.could_not_load_workout_error)) }
             }
         }
     }

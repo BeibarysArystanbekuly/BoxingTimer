@@ -19,8 +19,8 @@ private const val PUSH_CHANNEL_ID = "training_updates"
 
 fun createPushNotificationChannel(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val channel = NotificationChannel(PUSH_CHANNEL_ID, "Training updates", NotificationManager.IMPORTANCE_DEFAULT)
-        channel.description = "Messages and reminders from Timer Boxing"
+        val channel = NotificationChannel(PUSH_CHANNEL_ID, context.getString(R.string.training_updates), NotificationManager.IMPORTANCE_DEFAULT)
+        channel.description = context.getString(R.string.messages_and_reminders_from_timer_boxing)
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }

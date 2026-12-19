@@ -1,5 +1,7 @@
 package com.example.timerboxing.data.repository
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import com.example.timerboxing.data.remote.NoteDto
 import com.example.timerboxing.domain.model.Note
 import com.example.timerboxing.domain.repository.AuthRepository
@@ -16,12 +18,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 class NotesRepositoryImpl(
+    private val strings: AppStrings,
     private val db: FirebaseFirestore,
     private val auth: AuthRepository,
 ) : NotesRepository {
     private fun notes(userId: String) = db.collection("users").document(userId).collection("notes")
 
-    private fun currentNotes() = notes(checkNotNull(auth.currentUserId) { "Please sign in again." })
+    private fun currentNotes() = notes(checkNotNull(auth.currentUserId) { strings.get(R.string.please_sign_in_again) })
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observe(): Flow<List<Note>> = auth.userIds.distinctUntilChanged().flatMapLatest { userId ->
@@ -36,7 +39,7 @@ class NotesRepositoryImpl(
 
     override suspend fun add(title: String) {
         val trimmed = title.trim()
-        require(trimmed.isNotEmpty()) { "Enter a note." }
+        require(trimmed.isNotEmpty()) { strings.get(R.string.enter_a_note) }
         currentNotes().add(NoteDto(title = trimmed)).await()
     }
 

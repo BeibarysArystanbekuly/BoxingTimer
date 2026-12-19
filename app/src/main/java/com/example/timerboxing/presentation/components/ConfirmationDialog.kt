@@ -1,5 +1,7 @@
-﻿package com.example.timerboxing.presentation.components
+package com.example.timerboxing.presentation.components
 
+import androidx.compose.ui.res.stringResource
+import com.example.timerboxing.R
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,10 +26,10 @@ internal fun rememberConfirmation(
                 TextButton(onClick = {
                     showDialog = false
                     onConfirm()
-                }) { Text("Yes") }
+                }) { Text(stringResource(R.string.yes)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false }) { Text("No") }
+                TextButton(onClick = { showDialog = false }) { Text(stringResource(R.string.no)) }
             },
         )
     }

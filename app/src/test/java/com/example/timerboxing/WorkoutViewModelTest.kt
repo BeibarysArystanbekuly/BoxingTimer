@@ -63,7 +63,7 @@ class WorkoutViewModelTest {
         WorkoutRepositoryImpl({ listOf(workout, workout.copy(id = 2, name = "Amateur")) }, save, 500L, dispatcher)
 
     private fun detail(repository: WorkoutRepository = repository()) =
-        retain(WorkoutDetailViewModel(repository, SavedStateHandle(mapOf("workoutId" to 1))) {
+        retain(WorkoutDetailViewModel(testStrings, repository, SavedStateHandle(mapOf("workoutId" to 1))) {
             dispatcher.scheduler.currentTime
         })
 
@@ -71,7 +71,7 @@ class WorkoutViewModelTest {
     fun createWorkoutPersistsDefaultsAndIgnoresRepeatedSubmit() = runTest(dispatcher) {
         val saved = mutableListOf<Workout>()
         val repository = repository { saved.add(it) }
-        val model = retain(WorkoutListViewModel(repository))
+        val model = retain(WorkoutListViewModel(testStrings, repository))
         advanceUntilIdle()
         model.onSearchChange("missing")
         model.onOpenCreate()
@@ -94,7 +94,7 @@ class WorkoutViewModelTest {
 
     @Test
     fun createWorkoutRejectsBlankNameAndRetainsDraftAfterSaveFailure() = runTest(dispatcher) {
-        val model = retain(WorkoutListViewModel(repository { error("Save failed") }))
+        val model = retain(WorkoutListViewModel(testStrings, repository { error("Save failed") }))
         advanceUntilIdle()
         model.onOpenCreate()
         model.onNewWorkoutNameChange("  ")
@@ -117,7 +117,7 @@ class WorkoutViewModelTest {
         val mediumWorkout = workout.copy(id = 3, name = "Medium Boxing", restSeconds = 10)
         val originalOrder = listOf(longWorkout, shortWorkout, mediumWorkout)
         val repository = WorkoutRepositoryImpl({ originalOrder }, {}, 0L, dispatcher)
-        val model = retain(WorkoutListViewModel(repository))
+        val model = retain(WorkoutListViewModel(testStrings, repository))
         advanceUntilIdle()
 
         model.onSortChange(WorkoutSortOrder.TIME)
@@ -138,7 +138,7 @@ class WorkoutViewModelTest {
 
     @Test
     fun searchAndSortSurviveErrorAndRetry() = runTest(dispatcher) {
-        val model = retain(WorkoutListViewModel(repository()))
+        val model = retain(WorkoutListViewModel(testStrings, repository()))
         assertEquals(UiState.Loading, model.uiState.value.content)
         runCurrent()
         assertEquals(UiState.Loading, model.uiState.value.content)
@@ -170,9 +170,9 @@ class WorkoutViewModelTest {
         var persisted: Workout? = null
         var saves = 0
         val repository = repository { persisted = it; saves++ }
-        val list = retain(WorkoutListViewModel(repository))
+        val list = retain(WorkoutListViewModel(testStrings, repository))
         val detail = detail(repository)
-        val settings = retain(WorkoutSettingsViewModel(repository, SavedStateHandle(mapOf("workoutId" to 1))))
+        val settings = retain(WorkoutSettingsViewModel(testStrings, repository, SavedStateHandle(mapOf("workoutId" to 1))))
         advanceUntilIdle()
         settings.onFieldChange(WorkoutSetting.ROUNDS, "5")
         assertNull(persisted)
@@ -193,7 +193,7 @@ class WorkoutViewModelTest {
     @Test
     fun settingsRejectInvalidDraftAndKeepItAfterSaveFailure() = runTest(dispatcher) {
         var saves = 0
-        val model = retain(WorkoutSettingsViewModel(repository { saves++; error("Storage unavailable") },
+        val model = retain(WorkoutSettingsViewModel(testStrings, repository { saves++; error("Storage unavailable") },
             SavedStateHandle(mapOf("workoutId" to 1))))
         advanceUntilIdle()
         model.onFieldChange(WorkoutSetting.WARNING, "00:04")
@@ -215,7 +215,7 @@ class WorkoutViewModelTest {
     fun runningAndResumedSessionKeepSnapshotUntilReset() = runTest(dispatcher) {
         val repository = repository()
         val model = detail(repository)
-        val settings = retain(WorkoutSettingsViewModel(repository, SavedStateHandle(mapOf("workoutId" to 1))))
+        val settings = retain(WorkoutSettingsViewModel(testStrings, repository, SavedStateHandle(mapOf("workoutId" to 1))))
         advanceUntilIdle()
         model.onStart()
         advanceTimeBy(1000.milliseconds)
@@ -488,7 +488,7 @@ class WorkoutViewModelTest {
     @Test
     fun delayedTickDoesNotPlayOldBoundarySound() = runTest(dispatcher) {
         var now = 0L
-        val model = retain(WorkoutDetailViewModel(repository(), SavedStateHandle(mapOf("workoutId" to 1))) { now })
+        val model = retain(WorkoutDetailViewModel(testStrings, repository(), SavedStateHandle(mapOf("workoutId" to 1))) { now })
         advanceUntilIdle()
         model.onStart()
         runCurrent()
@@ -557,7 +557,7 @@ class WorkoutViewModelTest {
 
     @Test
     fun missingWorkoutCannotStartTimer() = runTest(dispatcher) {
-        val model = retain(WorkoutDetailViewModel(repository(), SavedStateHandle(mapOf("workoutId" to 99))))
+        val model = retain(WorkoutDetailViewModel(testStrings, repository(), SavedStateHandle(mapOf("workoutId" to 99))))
         advanceUntilIdle()
         assertFalse(model.uiState.value.isLoading)
         assertNull(model.uiState.value.workout)

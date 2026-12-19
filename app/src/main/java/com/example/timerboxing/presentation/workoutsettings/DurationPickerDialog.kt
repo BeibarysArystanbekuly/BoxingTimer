@@ -1,5 +1,6 @@
 package com.example.timerboxing.presentation.workoutsettings
 
+import androidx.compose.ui.res.stringResource
 import android.view.ContextThemeWrapper
 import android.view.ViewGroup
 import android.widget.NumberPicker
@@ -45,7 +46,7 @@ internal fun DurationPickerDialog(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.large),
             ) {
                 DurationWheel(
-                    label = "Min", accessibilityLabel = "Minutes",
+                    label = stringResource(R.string.min), accessibilityLabel = stringResource(R.string.minutes),
                     value = minutes, range = range.first / 60..range.last / 60,
                     modifier = Modifier.weight(1f),
                     onValueChange = { selectedMinutes ->
@@ -54,7 +55,7 @@ internal fun DurationPickerDialog(
                     },
                 )
                 DurationWheel(
-                    label = "Sec", accessibilityLabel = "Seconds",
+                    label = stringResource(R.string.sec), accessibilityLabel = stringResource(R.string.seconds),
                     value = seconds.coerceIn(secondsRange), range = secondsRange,
                     modifier = Modifier.weight(1f),
                     onValueChange = { seconds = it },
@@ -62,9 +63,9 @@ internal fun DurationPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(minutes * 60 + seconds.coerceIn(secondsRange)) }) { Text("OK") }
+            TextButton(onClick = { onConfirm(minutes * 60 + seconds.coerceIn(secondsRange)) }) { Text(stringResource(R.string.ok)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 

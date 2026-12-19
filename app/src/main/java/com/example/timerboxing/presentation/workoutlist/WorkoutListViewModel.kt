@@ -1,5 +1,7 @@
 package com.example.timerboxing.presentation.workoutlist
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import android.content.SharedPreferences
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 private const val SORT_ORDER_KEY = "sort_order"
 
 class WorkoutListViewModel(
+    private val strings: AppStrings,
     private val repository: WorkoutRepository,
     private val preferences: SharedPreferences? = null,
 ) : ViewModel() {
@@ -70,7 +73,7 @@ class WorkoutListViewModel(
         if (state.isCreating) return
         val name = state.newWorkoutName.trim()
         if (name.isEmpty()) {
-            _uiState.update { it.copy(createError = "Enter a workout name.") }
+            _uiState.update { it.copy(createError = strings.get(R.string.enter_a_workout_name)) }
             return
         }
         _uiState.update { it.copy(isCreating = true, createError = null) }
@@ -83,7 +86,7 @@ class WorkoutListViewModel(
                 throw cancelled
             } catch (exception: Exception) {
                 _uiState.update { it.copy(isCreating = false,
-                    createError = "Could not create workout. Please try again.") }
+                    createError = strings.get(R.string.could_not_create_workout_please_try_again)) }
             }
         }
     }
@@ -122,7 +125,7 @@ class WorkoutListViewModel(
                 throw cancelled
             } catch (exception: Exception) {
                 _uiState.update {
-                    it.copy(isRenaming = false, renameError = "Could not rename workout. Please try again.")
+                    it.copy(isRenaming = false, renameError = strings.get(R.string.could_not_rename_workout_please_try_again))
                 }
             }
         }
@@ -155,7 +158,7 @@ class WorkoutListViewModel(
                 throw cancelled
             } catch (exception: Exception) {
                 _uiState.update {
-                    it.copy(isDeleting = false, deleteError = "Could not delete workout. Please try again.")
+                    it.copy(isDeleting = false, deleteError = strings.get(R.string.could_not_delete_workout_please_try_again))
                 }
             }
         }
@@ -168,13 +171,13 @@ class WorkoutListViewModel(
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(content = UiState.Loading) }
             try {
-                check(!simulateError) { "Could not load workouts. Please retry." }
+                check(!simulateError) { strings.get(R.string.could_not_load_workouts_please_retry) }
                 repository.getItems()
                 updateResults(loadSucceeded = true)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                _uiState.update { it.copy(content = UiState.Error(exception.message ?: "Could not load workouts.")) }
+                _uiState.update { it.copy(content = UiState.Error(exception.message ?: strings.get(R.string.could_not_load_workouts))) }
             }
         }
     }

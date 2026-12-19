@@ -37,7 +37,7 @@ class AuthViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun model() = AuthViewModel(repository).also { store.put("auth", it) }
+    private fun model() = AuthViewModel(testStrings, repository).also { store.put("auth", it) }
 
     @Test
     fun mismatchedPasswordsDoNotCreateAnAccount() = runTest(dispatcher) {

@@ -1,5 +1,7 @@
 package com.example.timerboxing.data.repository
 
+import com.example.timerboxing.AppStrings
+import com.example.timerboxing.R
 import com.example.timerboxing.data.remote.WorkoutStore
 import com.example.timerboxing.data.remote.workoutPresets
 import com.example.timerboxing.domain.model.Workout
@@ -17,12 +19,14 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 internal class FirebaseWorkoutRepository(
+    private val strings: AppStrings,
     private val store: WorkoutStore,
     private val userId: String,
     private val db: FirebaseFirestore,
 ) : WorkoutRepository {
     private val timers = db.collection("users").document(userId).collection("timers")
     private val mutex = Mutex()
+    private val workoutPresets = workoutPresets(strings)
     private val items = MutableStateFlow(workoutPresets)
     override val workouts = items.asStateFlow()
 
@@ -73,7 +77,7 @@ internal class FirebaseWorkoutRepository(
     override suspend fun save(workout: Workout) = mutex.withLock {
         val document = timers.document(workout.id.toString())
         db.runTransaction { transaction ->
-            check(transaction.get(document).data?.isEmpty() != true) { "This workout was deleted." }
+            check(transaction.get(document).data?.isEmpty() != true) { strings.get(R.string.this_workout_was_deleted) }
             transaction.set(document, workout.toFields())
         }.await()
         items.value = (items.value.filterNot { it.id == workout.id } + workout).sortedBy { it.id }
