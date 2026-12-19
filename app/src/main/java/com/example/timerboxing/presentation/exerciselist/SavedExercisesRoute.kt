@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.timerboxing.presentation.UiState
 import com.example.timerboxing.presentation.analytics.TrackScreenView
 
 @Composable
@@ -32,8 +31,8 @@ internal fun SavedExercisesRoute(savedExercises: SavedExercisesViewModel, onBack
         )
     } else {
         ExerciseListScreen(
-            state = UiState.Success(bookmarks.items),
-            onRetry = {},
+            state = bookmarks.content,
+            onRetry = savedExercises::onRetry,
             onBack = onBack,
             onExerciseClick = { selectedId = it.id },
             listState = listState,

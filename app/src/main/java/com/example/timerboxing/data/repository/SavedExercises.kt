@@ -23,16 +23,26 @@ internal class SavedExercises(
     private var legacy by mutableStateOf(loadLegacy())
     private var cloud by mutableStateOf<Map<Int, Exercise?>>(emptyMap())
 
+    var hasSnapshot by mutableStateOf(false)
+        private set
+
+    var loadError by mutableStateOf<String?>(null)
+        private set
+
     val items: List<Exercise>
-        get() = cloud.values.filterNotNull() + legacy.filterNot { it.id in cloud }
+        get() {
+            val saved = cloud
+            return saved.values.filterNotNull() + legacy.filterNot { it.id in saved }
+        }
 
     var error by mutableStateOf<String?>(null)
         private set
 
     fun listen() = bookmarks.addSnapshotListener { snapshot, failure ->
         if (failure != null) {
-            error = "Could not sync saved exercises."
+            loadError = "Could not load saved exercises."
         } else if (snapshot != null) {
+            loadError = null
             cloud = snapshot.documents.mapNotNull { document ->
                 val id = document.id.toIntOrNull() ?: return@mapNotNull null
                 id to document.getString("exercise")?.let { json ->
@@ -43,7 +53,13 @@ internal class SavedExercises(
                     }
                 }
             }.toMap()
+            hasSnapshot = true
         }
+    }
+
+    fun retryLoad() {
+        hasSnapshot = false
+        loadError = null
     }
 
     fun toggle(exercise: Exercise) {
