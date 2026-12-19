@@ -1,6 +1,9 @@
 package com.example.timerboxing.di
 
 import android.content.Context
+import androidx.room.Room
+import com.example.timerboxing.data.local.BoxingDatabase
+import com.example.timerboxing.data.repository.CachedExerciseRepository
 import com.example.timerboxing.data.remote.WorkoutStore
 import com.example.timerboxing.data.repository.FirebaseWorkoutRepository
 import com.example.timerboxing.data.repository.SavedExercises
@@ -35,7 +38,10 @@ val appModule = module {
     single<AuthRepository> { FirebaseAuthRepository(get()) }
     single<ProfileRepository> { FirebaseProfileRepository(get(), androidContext()) }
     single<NotesRepository> { NotesRepositoryImpl(get(), get()) }
-    single<ExerciseRepository> { ExerciseRepositoryImpl(get()) }
+    single { Room.databaseBuilder(androidContext(), BoxingDatabase::class.java, "boxing.db").build() }
+    single<ExerciseRepository> {
+        CachedExerciseRepository(ExerciseRepositoryImpl(get()), get<BoxingDatabase>().exerciseCatalog())
+    }
 
     single { WorkoutStore(androidContext()) }
     factory<WorkoutRepository> { (userId: String) -> FirebaseWorkoutRepository(get(), userId, get()) }
