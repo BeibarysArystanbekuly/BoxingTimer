@@ -76,7 +76,7 @@ fun ExerciseDetailScreen(
             if (exercise.images.isEmpty()) {
                 item { SectionCard { Text("No demonstration images available for this exercise.") } }
             }
-            itemsIndexed(exercise.images) { index, image ->
+            itemsIndexed(exercise.images, key = { _, image -> image.url }) { index, image ->
                 SectionCard {
                     SubcomposeAsyncImage(
                         model = image.url,
