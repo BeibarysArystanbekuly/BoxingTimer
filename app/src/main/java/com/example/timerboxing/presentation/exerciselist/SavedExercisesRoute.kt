@@ -7,15 +7,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.example.timerboxing.data.repository.SavedExercises
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.timerboxing.presentation.UiState
 import com.example.timerboxing.presentation.analytics.TrackScreenView
 
 @Composable
-internal fun SavedExercisesRoute(savedExercises: SavedExercises, onBack: () -> Unit) {
+internal fun SavedExercisesRoute(savedExercises: SavedExercisesViewModel, onBack: () -> Unit) {
+    val bookmarks by savedExercises.uiState.collectAsStateWithLifecycle()
     var selectedId by rememberSaveable { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
-    val selected = savedExercises.items.firstOrNull { it.id == selectedId }
+    val selected = bookmarks.items.firstOrNull { it.id == selectedId }
     BackHandler(selected != null) { selectedId = null }
     TrackScreenView(if (selected == null) "saved_exercises" else "exercise_detail")
 
@@ -31,7 +32,7 @@ internal fun SavedExercisesRoute(savedExercises: SavedExercises, onBack: () -> U
         )
     } else {
         ExerciseListScreen(
-            state = UiState.Success(savedExercises.items),
+            state = UiState.Success(bookmarks.items),
             onRetry = {},
             onBack = onBack,
             onExerciseClick = { selectedId = it.id },

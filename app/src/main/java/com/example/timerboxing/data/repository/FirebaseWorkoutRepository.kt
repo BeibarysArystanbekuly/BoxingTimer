@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 internal class FirebaseWorkoutRepository(
     private val store: WorkoutStore,
     private val userId: String,
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val db: FirebaseFirestore,
 ) : WorkoutRepository {
     private val timers = db.collection("users").document(userId).collection("timers")
     private val mutex = Mutex()

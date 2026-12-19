@@ -1,15 +1,13 @@
 package com.example.timerboxing
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import com.example.timerboxing.data.repository.SavedExercises
 import com.example.timerboxing.presentation.exerciselist.SavedExercisesRoute
+import com.example.timerboxing.presentation.exerciselist.SavedExercisesViewModel
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -28,16 +26,10 @@ import com.example.timerboxing.presentation.profile.ProfileRoute
 import com.example.timerboxing.presentation.profile.EditProfileRoute
 import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.key
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.timerboxing.data.remote.WorkoutStore
-import com.example.timerboxing.data.repository.FirebaseWorkoutRepository
 import com.example.timerboxing.domain.repository.WorkoutRepository
 import com.example.timerboxing.presentation.auth.AuthScreen
 import com.example.timerboxing.presentation.auth.AuthViewModel
@@ -48,14 +40,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.timerboxing.presentation.workoutdetail.WorkoutDetailRoute
 import com.example.timerboxing.presentation.exerciselist.ExerciseListRoute
+import com.example.timerboxing.presentation.workoutlist.ProfileTimersViewModel
 import com.example.timerboxing.presentation.workoutlist.WorkoutListRoute
 import com.example.timerboxing.presentation.workoutsettings.WorkoutSettingsRoute
 
 @Composable
 fun BoxingApp(authModel: AuthViewModel = koinViewModel()) {
-    val userId by authModel.userId.collectAsStateWithLifecycle()
     val authState by authModel.uiState.collectAsStateWithLifecycle()
-    val uid = userId
+    val uid = authState.userId
     if (uid == null) {
         TrackScreenView("auth")
         AuthScreen(authState, authModel::submit, authModel::clearError)
@@ -66,24 +58,20 @@ fun BoxingApp(authModel: AuthViewModel = koinViewModel()) {
 
 @Composable
 private fun AuthenticatedApp(userId: String, onSignOut: () -> Unit) {
-    val context = LocalContext.current.applicationContext
-    val savedExercises = remember(context, userId) { SavedExercises(context, userId) }
-    val workoutModel = viewModel<ProfileTimersViewModel>(key = "profile-timers/$userId") {
-        ProfileTimersViewModel(FirebaseWorkoutRepository(WorkoutStore(context), userId))
+    val model = koinViewModel<SavedExercisesViewModel>(key = "saved-exercises/$userId") {
+        parametersOf(userId)
     }
+    val workoutModel = koinViewModel<ProfileTimersViewModel>(key = "profile-timers/$userId") {
+        parametersOf(userId)
+    }
+    val state by model.uiState.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
-    var retrySync by remember { mutableIntStateOf(0) }
-    DisposableEffect(savedExercises, retrySync) {
-        val listener = savedExercises.listen()
-        onDispose { listener.remove() }
-    }
-    LaunchedEffect(savedExercises, retrySync) { savedExercises.migrateLegacy() }
-    val syncError = savedExercises.error
-    LaunchedEffect(syncError) {
+    LaunchedEffect(model) { model.sync() }
+    val syncError = state.syncError
+    LaunchedEffect(model, syncError) {
         if (syncError != null) {
             val result = snackbarHost.showSnackbar(syncError, actionLabel = "Retry", withDismissAction = true)
-            savedExercises.clearError()
-            if (result == SnackbarResult.ActionPerformed) retrySync++
+            model.onSyncErrorDismissed(retry = result == SnackbarResult.ActionPerformed)
         }
     }
     val navController = rememberNavController()
@@ -118,14 +106,12 @@ private fun AuthenticatedApp(userId: String, onSignOut: () -> Unit) {
         AuthenticatedNavHost(
             navController = navController,
             onSignOut = onSignOut,
-            savedExercises = savedExercises,
+            savedExercises = model,
             workoutRepository = workoutModel.repository,
             modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
         )
     }
 }
-
-private class ProfileTimersViewModel(val repository: WorkoutRepository) : ViewModel()
 
 private data class MainTab(val route: String, val label: String, val icon: Int)
 
@@ -139,7 +125,7 @@ private val mainTabs = listOf(
 private fun AuthenticatedNavHost(
     navController: NavHostController,
     onSignOut: () -> Unit,
-    savedExercises: SavedExercises,
+    savedExercises: SavedExercisesViewModel,
     workoutRepository: WorkoutRepository,
     modifier: Modifier = Modifier,
 ) {

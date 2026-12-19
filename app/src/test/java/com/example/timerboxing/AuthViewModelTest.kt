@@ -55,11 +55,11 @@ class AuthViewModelTest {
         advanceUntilIdle()
         assertTrue(repository.createdAccount)
         assertEquals("boxer@example.com", repository.email)
-        assertEquals("user", model.userId.value)
+        assertEquals("user", model.uiState.value.userId)
         assertFalse(model.uiState.value.isLoading)
         model.signOut()
         advanceUntilIdle()
-        assertNull(model.userId.value)
+        assertNull(model.uiState.value.userId)
     }
 
     @Test
@@ -69,11 +69,11 @@ class AuthViewModelTest {
         model.submit("boxer@example.com", "short", "", false)
         advanceUntilIdle()
         assertEquals("No connection. Try again.", model.uiState.value.error)
-        assertNull(model.userId.value)
+        assertNull(model.uiState.value.userId)
         repository.failure = null
         model.submit("boxer@example.com", "short", "", false)
         advanceUntilIdle()
-        assertEquals("user", model.userId.value)
+        assertEquals("user", model.uiState.value.userId)
         assertNull(model.uiState.value.error)
     }
 
@@ -108,7 +108,7 @@ class AuthViewModelTest {
             advanceUntilIdle()
             assertEquals(message, model.uiState.value.error)
             assertFalse(model.uiState.value.isLoading)
-            assertNull(model.userId.value)
+            assertNull(model.uiState.value.userId)
             model.clearError()
             assertNull(model.uiState.value.error)
         }
@@ -117,7 +117,7 @@ class AuthViewModelTest {
     @Test
     fun existingSessionIsAvailableImmediately() = runTest(dispatcher) {
         repository.userIds.value = "existing"
-        assertEquals("existing", model().userId.value)
+        assertEquals("existing", model().uiState.value.userId)
     }
 
     private class FakeAuthRepository : AuthRepository {

@@ -11,9 +11,13 @@ import com.google.gson.JsonParseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 
-internal class SavedExercises(context: Context, private val userId: String) {
+internal class SavedExercises(
+    context: Context,
+    private val userId: String,
+    firestore: FirebaseFirestore,
+) {
     private val preferences = context.getSharedPreferences("saved_exercises", Context.MODE_PRIVATE)
-    private val bookmarks = FirebaseFirestore.getInstance()
+    private val bookmarks = firestore
         .collection("bookmarkAccounts").document(userId).collection("exercises")
     private val gson = Gson()
     private var legacy by mutableStateOf(loadLegacy())

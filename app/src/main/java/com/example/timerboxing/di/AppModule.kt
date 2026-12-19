@@ -1,6 +1,10 @@
 package com.example.timerboxing.di
 
 import android.content.Context
+import com.example.timerboxing.data.remote.WorkoutStore
+import com.example.timerboxing.data.repository.FirebaseWorkoutRepository
+import com.example.timerboxing.data.repository.SavedExercises
+import com.example.timerboxing.presentation.exerciselist.SavedExercisesViewModel
 import com.example.timerboxing.data.analytics.FirebaseAppAnalytics
 import com.example.timerboxing.domain.analytics.AppAnalytics
 import com.example.timerboxing.data.repository.ExerciseRepositoryImpl
@@ -17,11 +21,13 @@ import com.example.timerboxing.domain.repository.WorkoutRepository
 import com.example.timerboxing.presentation.auth.AuthViewModel
 import com.example.timerboxing.presentation.exerciselist.ExerciseListViewModel
 import com.example.timerboxing.presentation.workoutdetail.WorkoutDetailViewModel
+import com.example.timerboxing.presentation.workoutlist.ProfileTimersViewModel
 import com.example.timerboxing.presentation.workoutlist.WorkoutListViewModel
 import com.example.timerboxing.presentation.workoutsettings.WorkoutSettingsViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import org.koin.core.parameter.parametersOf
 
 val appModule = module {
     single<AppAnalytics> { FirebaseAppAnalytics(get()) }
@@ -31,6 +37,16 @@ val appModule = module {
     single<NotesRepository> { NotesRepositoryImpl(get(), get()) }
     single<ExerciseRepository> { ExerciseRepositoryImpl(get()) }
 
+    single { WorkoutStore(androidContext()) }
+    factory<WorkoutRepository> { (userId: String) -> FirebaseWorkoutRepository(get(), userId, get()) }
+    factory { (userId: String) -> SavedExercises(androidContext(), userId, get()) }
+
+    viewModel { (userId: String) ->
+        SavedExercisesViewModel(get { parametersOf(userId) })
+    }
+    viewModel { (userId: String) ->
+        ProfileTimersViewModel(get { parametersOf(userId) })
+    }
     viewModel { AuthViewModel(get()) }
     viewModel { ProfileViewModel(get()) }
     viewModel { NotesViewModel(get(), get()) }

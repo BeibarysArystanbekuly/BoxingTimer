@@ -1,7 +1,6 @@
 package com.example.timerboxing.presentation.exerciselist
 
 import androidx.compose.runtime.Composable
-import com.example.timerboxing.data.repository.SavedExercises
 import com.example.timerboxing.presentation.analytics.TrackScreenView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -17,10 +16,11 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun ExerciseListRoute(
     onBack: () -> Unit,
     onSavedExercises: () -> Unit,
-    savedExercises: SavedExercises,
+    savedExercises: SavedExercisesViewModel,
     model: ExerciseListViewModel = koinViewModel(),
 ) {
     val state by model.uiState.collectAsStateWithLifecycle()
+    val bookmarks by savedExercises.uiState.collectAsStateWithLifecycle()
     var selectedId by rememberSaveable { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
     val selected = (state as? UiState.Success)?.items?.firstOrNull { it.id == selectedId }
@@ -30,7 +30,7 @@ internal fun ExerciseListRoute(
         ExerciseDetailScreen(
             selected,
             onBack = { selectedId = null },
-            isSaved = savedExercises.items.any { it.id == selected.id },
+            isSaved = bookmarks.items.any { it.id == selected.id },
             onToggleSaved = { savedExercises.toggle(selected) },
         )
     } else {

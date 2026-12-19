@@ -5,19 +5,27 @@ import androidx.lifecycle.viewModelScope
 import com.example.timerboxing.domain.repository.AuthRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class AuthUiState(val isLoading: Boolean = false, val error: String? = null)
+data class AuthUiState(
+    val isLoading: Boolean = false,
+    val error: String? = null,
+    val userId: String? = null,
+)
 
 class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
-    val userId = repository.userIds.stateIn(viewModelScope, SharingStarted.Eagerly, repository.currentUserId)
-    private val _uiState = MutableStateFlow(AuthUiState())
+    private val _uiState = MutableStateFlow(AuthUiState(userId = repository.currentUserId))
     val uiState = _uiState.asStateFlow()
 
-    fun clearError() { _uiState.value = _uiState.value.copy(error = null) }
+    init {
+        viewModelScope.launch {
+            repository.userIds.collect { userId -> _uiState.update { it.copy(userId = userId) } }
+        }
+    }
+
+    fun clearError() { _uiState.update { it.copy(error = null) } }
 
     fun submit(email: String, password: String, confirmation: String, isSignUp: Boolean) {
         if (_uiState.value.isLoading) return
@@ -30,25 +38,25 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
             else -> null
         }
         if (error != null) {
-            _uiState.value = AuthUiState(error = error)
+            _uiState.update { it.copy(error = error) }
             return
         }
-        _uiState.value = AuthUiState(isLoading = true)
+        _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             try {
                 if (isSignUp) repository.signUp(normalizedEmail, password)
                 else repository.signIn(normalizedEmail, password)
-                _uiState.value = AuthUiState()
+                _uiState.update { it.copy(isLoading = false, error = null) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (exception: Exception) {
-                _uiState.value = AuthUiState(error = exception.toUserMessage())
+                _uiState.update { it.copy(isLoading = false, error = exception.toUserMessage()) }
             }
         }
     }
 
     fun signOut() {
         repository.signOut()
-        _uiState.value = AuthUiState()
+        _uiState.update { it.copy(isLoading = false, error = null) }
     }
 }
