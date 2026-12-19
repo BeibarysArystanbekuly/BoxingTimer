@@ -43,7 +43,7 @@ private fun BrowseDesignPreview() {
 @Composable
 private fun ProfileDesignPreview() {
     TImerBoxingTheme(dynamicColor = false) {
-        ProfileScreen(previewProfile, null, {}, {}, "Notification settings", {}, {})
+        ProfileScreen(previewProfile, null, {}, {}, "Notification settings", {}, {}, {})
     }
 }
 

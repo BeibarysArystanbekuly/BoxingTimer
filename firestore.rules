@@ -1,6 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // bookmarkAccounts/{userId}/exercises/{exerciseId} stores an exercise JSON
+    // string when saved and an empty document when removed.
+    match /bookmarkAccounts/{userId}/exercises/{exerciseId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function validBookmark() {
+        let data = request.resource.data;
+        return exerciseId.matches('^[0-9]{1,10}$')
+          && data.keys().hasOnly(['exercise'])
+          && (!('exercise' in data) || (data.exercise is string
+            && data.exercise.size() > 0 && data.exercise.size() <= 200000));
+      }
+
+      allow read: if isOwner();
+      allow create, update: if isOwner() && validBookmark();
+    }
+
     match /users/{userId}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }

@@ -17,6 +17,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun ProfileRoute(
     onEditProfile: () -> Unit,
     onSignOut: () -> Unit,
+    onSavedExercises: () -> Unit,
     model: ProfileViewModel = koinViewModel(),
 ) {
     TrackScreenView("profile")
@@ -38,5 +39,6 @@ fun ProfileRoute(
             if (openSettings) permission.openSettings() else permission.requestPermission()
         },
         onSignOut = requestSignOut,
+        onSavedExercises = onSavedExercises,
     )
 }

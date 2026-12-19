@@ -39,15 +39,25 @@ fun ExerciseListScreen(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onExerciseClick: (Exercise) -> Unit = {},
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    onSavedExercises: (() -> Unit)? = null,
+    title: String = "Exercises",
+    emptyMessage: String = "No exercises available.",
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Exercises") },
+                title = { Text(title) },
+                actions = {
+                    if (onSavedExercises != null) {
+                        IconButton(onClick = onSavedExercises) {
+                            Icon(painterResource(R.drawable.ic_bookmark), contentDescription = "Saved exercises")
+                        }
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back to Browse")
+                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
                     }
                 }
             )
@@ -61,7 +71,7 @@ fun ExerciseListScreen(
                 UiState.Loading -> CircularProgressIndicator()
                 is UiState.Success -> {
                     if (state.items.isEmpty()) {
-                        Text("No exercises available.", modifier = Modifier.padding(Spacing.large))
+                        Text(emptyMessage, modifier = Modifier.padding(Spacing.large))
                     } else {
                         LazyColumn(
                             state = listState,

@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,9 +36,20 @@ import com.example.timerboxing.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExerciseDetailScreen(exercise: Exercise, onBack: () -> Unit) {
+fun ExerciseDetailScreen(
+    exercise: Exercise,
+    onBack: () -> Unit,
+    isSaved: Boolean,
+    onToggleSaved: () -> Unit,
+) {
     val uriHandler = LocalUriHandler.current
     Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(onClick = onToggleSaved) {
+                val icon = if (isSaved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
+                Icon(painterResource(icon), if (isSaved) "Remove saved exercise" else "Save exercise")
+            }
+        },
         topBar = {
             TopAppBar(
                 title = { Text("Exercise guide") },
@@ -51,7 +63,10 @@ fun ExerciseDetailScreen(exercise: Exercise, onBack: () -> Unit) {
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(Spacing.large),
+            contentPadding = PaddingValues(
+                start = Spacing.large, end = Spacing.large,
+                top = Spacing.large, bottom = 88.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium)
         ) {
             item {

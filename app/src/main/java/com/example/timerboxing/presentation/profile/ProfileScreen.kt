@@ -51,6 +51,7 @@ fun ProfileScreen(
     notificationActionLabel: String,
     onNotifications: () -> Unit,
     onSignOut: () -> Unit,
+    onSavedExercises: () -> Unit,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text("Profile") }) }) { innerPadding ->
         LazyColumn(
@@ -103,6 +104,11 @@ fun ProfileScreen(
                 item {
                     Text(state.error, color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = onRetry, enabled = !state.isBusy) { Text("Retry") }
+                }
+            }
+            item {
+                OutlinedButton(onClick = onSavedExercises, modifier = Modifier.fillMaxWidth()) {
+                    Text("Saved exercises")
                 }
             }
             item { Text("Settings", style = MaterialTheme.typography.headlineMedium) }
