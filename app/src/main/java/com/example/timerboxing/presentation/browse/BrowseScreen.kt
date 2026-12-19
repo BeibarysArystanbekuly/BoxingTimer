@@ -1,5 +1,8 @@
 package com.example.timerboxing.presentation.browse
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,12 +28,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import com.example.timerboxing.R
 import com.example.timerboxing.ui.theme.Spacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BrowseScreen(onExercises: () -> Unit, onNearbyGyms: () -> Unit) {
+fun BrowseScreen(onExercises: () -> Unit) {
+    val context = LocalContext.current
     Scaffold(topBar = { TopAppBar(title = { Text("Browse") }) }) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -51,9 +57,28 @@ fun BrowseScreen(onExercises: () -> Unit, onNearbyGyms: () -> Unit) {
             item {
                 BrowseCard(
                     title = "Nearby gyms",
-                    description = "Find boxing gyms near you",
+                    description = "Search for boxing gyms in Google Maps",
                     icon = R.drawable.ic_location,
-                    onClick = onNearbyGyms,
+                    onClick = {
+                        val uri = "https://www.google.com/maps/search/".toUri().buildUpon()
+                            .appendQueryParameter("api", "1")
+                            .appendQueryParameter("query", "boxing gyms near me")
+                            .build()
+                        val intent = Intent(Intent.ACTION_VIEW, uri)
+                        try {
+                            context.startActivity(Intent(intent).setPackage("com.google.android.apps.maps"))
+                        } catch (_: ActivityNotFoundException) {
+                            try {
+                                context.startActivity(intent)
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(
+                                    context,
+                                    "Install Google Maps or a browser to search.",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                    },
                 )
             }
         }

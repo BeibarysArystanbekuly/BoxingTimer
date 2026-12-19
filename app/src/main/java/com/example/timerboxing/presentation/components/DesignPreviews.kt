@@ -6,16 +6,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.example.timerboxing.data.remote.workoutPresets
-import com.example.timerboxing.domain.model.BoxingGym
 import com.example.timerboxing.domain.model.Exercise
-import com.example.timerboxing.domain.model.GymLocation
 import com.example.timerboxing.domain.repository.UserProfile
 import com.example.timerboxing.presentation.UiState
 import com.example.timerboxing.presentation.auth.AuthScreen
 import com.example.timerboxing.presentation.auth.AuthUiState
 import com.example.timerboxing.presentation.browse.BrowseScreen
 import com.example.timerboxing.presentation.exerciselist.ExerciseListScreen
-import com.example.timerboxing.presentation.nearbygyms.NearbyGymsScreen
 import com.example.timerboxing.presentation.profile.EditProfileScreen
 import com.example.timerboxing.presentation.profile.ProfileScreen
 import com.example.timerboxing.presentation.profile.ProfileUiState
@@ -36,7 +33,7 @@ private val previewProfile = ProfileUiState(profile = UserProfile("Alex Morgan",
 @DesignPreview
 @Composable
 private fun BrowseDesignPreview() {
-    TImerBoxingTheme(dynamicColor = false) { BrowseScreen({}, {}) }
+    TImerBoxingTheme(dynamicColor = false) { BrowseScreen(onExercises = {}) }
 }
 
 @DesignPreview
@@ -77,27 +74,6 @@ private fun ExercisesDesignPreview(@PreviewParameter(ExercisePreviewStates::clas
     TImerBoxingTheme(dynamicColor = false) { ExerciseListScreen(state, {}, {}) }
 }
 
-class GymPreviewStates : PreviewParameterProvider<UiState<BoxingGym>?> {
-    override val values = sequenceOf(null, UiState.Loading, UiState.Error("Could not find nearby gyms."),
-        UiState.Success(emptyList()), UiState.Success(listOf(
-            BoxingGym("preview", "Community Boxing Club", GymLocation(0.0, 0.0), 1250.0))))
-}
-
-@DesignPreview
-@Composable
-private fun GymsDesignPreview(@PreviewParameter(GymPreviewStates::class) state: UiState<BoxingGym>?) {
-    TImerBoxingTheme(dynamicColor = false) {
-        NearbyGymsScreen(state, true, false, false, {}, {}, {}, {}, {})
-    }
-}
-
-@DesignPreview
-@Composable
-private fun GymPermissionDesignPreview() {
-    TImerBoxingTheme(dynamicColor = false) {
-        NearbyGymsScreen(null, false, true, false, {}, {}, {}, {}, {})
-    }
-}
 
 class TimerPreviewStates : PreviewParameterProvider<WorkoutDetailUiState> {
     override val values = WorkoutPhase.entries.asSequence().map { phase ->
