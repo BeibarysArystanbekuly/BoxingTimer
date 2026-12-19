@@ -7,6 +7,16 @@ edit, or delete timers from **Workouts**. New custom timers start with four
 **Browse > Nearby gyms** opens a search in Google Maps or a browser. The app uses
 a dark theme.
 
+## Screenshots
+
+| Workouts (dark mode) | Round timer | Browse | Exercise catalog |
+| --- | --- | --- | --- |
+| <img src="design/screenshots/workouts-dark.png" alt="Workout presets in dark mode" width="200"> | <img src="design/screenshots/workout-timer.png" alt="Amateur Boxing timer ready for round one" width="200"> | <img src="design/screenshots/browse.png" alt="Browse options for exercises and nearby gyms" width="200"> | <img src="design/screenshots/exercises.png" alt="Exercise catalog with muscle and equipment tags" width="200"> |
+
+## Demo
+
+[Watch the TimerBoxing demo on YouTube](https://youtu.be/S5Efv5a8m58?si=kHDkC7fnhwza7Y0N).
+
 ## Build and run
 
 1. Open the repository in Android Studio with Android SDK 37 installed. Use an
@@ -81,6 +91,47 @@ images or notes when available. Source and license links appear in each guide.
 Exercise bookmarks are stored per account in
 `bookmarkAccounts/{uid}/exercises/{exerciseId}`. Nearby gym search uses an
 external map or browser and needs no Maps SDK key or location permission.
+
+## Must requirements
+
+The links point to the source or documentation used to review each requirement. The [project checklist](android-final-project-checklist.md) tracks outstanding release and device checks.
+
+| ID | Requirement | Implementation or evidence |
+| --- | --- | --- |
+| AR-1 | Package layering | [presentation](app/src/main/java/com/example/timerboxing/presentation), [domain](app/src/main/java/com/example/timerboxing/domain), [data](app/src/main/java/com/example/timerboxing/data), [di](app/src/main/java/com/example/timerboxing/di) |
+| AR-2 | Domain dependency boundaries | [domain](app/src/main/java/com/example/timerboxing/domain) |
+| AR-3 | Repository interfaces and implementations | [WorkoutRepository.kt](app/src/main/java/com/example/timerboxing/domain/repository/WorkoutRepository.kt), [FirebaseWorkoutRepository.kt](app/src/main/java/com/example/timerboxing/data/repository/FirebaseWorkoutRepository.kt) |
+| AR-5 | Read-only ViewModel state | [AuthViewModel.kt](app/src/main/java/com/example/timerboxing/presentation/auth/AuthViewModel.kt), [WorkoutListViewModel.kt](app/src/main/java/com/example/timerboxing/presentation/workoutlist/WorkoutListViewModel.kt) |
+| AR-6 | Unidirectional data flow | [ExerciseListRoute.kt](app/src/main/java/com/example/timerboxing/presentation/exerciselist/ExerciseListRoute.kt), [ExerciseListScreen.kt](app/src/main/java/com/example/timerboxing/presentation/exerciselist/ExerciseListScreen.kt) |
+| AR-7 | Koin dependency injection | [AppModule.kt](app/src/main/java/com/example/timerboxing/di/AppModule.kt), [FirebaseModule.kt](app/src/main/java/com/example/timerboxing/di/FirebaseModule.kt), [NetworkModule.kt](app/src/main/java/com/example/timerboxing/di/NetworkModule.kt), [BoxingApplication.kt](app/src/main/java/com/example/timerboxing/BoxingApplication.kt) |
+| AR-9 | Single Activity and navigation host | [MainActivity.kt](app/src/main/java/com/example/timerboxing/MainActivity.kt), [BoxingApp.kt](app/src/main/java/com/example/timerboxing/BoxingApp.kt) |
+| FN-1 | Clean APK install and main flow | [build.gradle.kts](app/build.gradle.kts), [MainActivity.kt](app/src/main/java/com/example/timerboxing/MainActivity.kt) |
+| FN-2 | Workout CRUD | [WorkoutListViewModel.kt](app/src/main/java/com/example/timerboxing/presentation/workoutlist/WorkoutListViewModel.kt), [WorkoutSettingsViewModel.kt](app/src/main/java/com/example/timerboxing/presentation/workoutsettings/WorkoutSettingsViewModel.kt), [FirebaseWorkoutRepository.kt](app/src/main/java/com/example/timerboxing/data/repository/FirebaseWorkoutRepository.kt) |
+| FN-3 | Navigation and workout ID argument | [BoxingApp.kt](app/src/main/java/com/example/timerboxing/BoxingApp.kt) |
+| FN-4 | Retrofit and Gson | [ExerciseApi.kt](app/src/main/java/com/example/timerboxing/data/remote/ExerciseApi.kt), [NetworkModule.kt](app/src/main/java/com/example/timerboxing/di/NetworkModule.kt) |
+| FN-5 | Loading, empty, error and retry | [WorkoutListScreen.kt](app/src/main/java/com/example/timerboxing/presentation/workoutlist/WorkoutListScreen.kt), [ExerciseListScreen.kt](app/src/main/java/com/example/timerboxing/presentation/exerciselist/ExerciseListScreen.kt), [SavedExercisesRoute.kt](app/src/main/java/com/example/timerboxing/presentation/exerciselist/SavedExercisesRoute.kt) |
+| FN-6 | Room entity, DAO and Flow | [BoxingDatabase.kt](app/src/main/java/com/example/timerboxing/data/local/BoxingDatabase.kt), [CachedExerciseRepository.kt](app/src/main/java/com/example/timerboxing/data/repository/CachedExerciseRepository.kt) |
+| FN-7 | Persisted workout sort order | [WorkoutListViewModel.kt](app/src/main/java/com/example/timerboxing/presentation/workoutlist/WorkoutListViewModel.kt), [WorkoutStore.kt](app/src/main/java/com/example/timerboxing/data/remote/WorkoutStore.kt) |
+| FN-9 | Rotation and lifecycle state | [WorkoutDetailViewModel.kt](app/src/main/java/com/example/timerboxing/presentation/workoutdetail/WorkoutDetailViewModel.kt), [WorkoutSettingsScreen.kt](app/src/main/java/com/example/timerboxing/presentation/workoutsettings/WorkoutSettingsScreen.kt) |
+| FN-10 | Coroutine scopes and I/O | [ExerciseListViewModel.kt](app/src/main/java/com/example/timerboxing/presentation/exerciselist/ExerciseListViewModel.kt), [CachedExerciseRepository.kt](app/src/main/java/com/example/timerboxing/data/repository/CachedExerciseRepository.kt) |
+| FN-11 | Flow to StateFlow and error handling | [NotesViewModel.kt](app/src/main/java/com/example/timerboxing/presentation/notes/NotesViewModel.kt), [NotesRepositoryImpl.kt](app/src/main/java/com/example/timerboxing/data/repository/NotesRepositoryImpl.kt) |
+| FN-12 | Notification permission and delivery | [NotificationPermission.kt](app/src/main/java/com/example/timerboxing/presentation/permission/NotificationPermission.kt), [PushService.kt](app/src/main/java/com/example/timerboxing/notifications/PushService.kt), [AndroidManifest.xml](app/src/main/AndroidManifest.xml) |
+| FN-13 | Firebase Auth and session restoration | [FirebaseAuthRepository.kt](app/src/main/java/com/example/timerboxing/data/repository/FirebaseAuthRepository.kt), [AuthViewModel.kt](app/src/main/java/com/example/timerboxing/presentation/auth/AuthViewModel.kt), [BoxingApp.kt](app/src/main/java/com/example/timerboxing/BoxingApp.kt) |
+| FN-14 | Firestore owner-only access | [FirebaseWorkoutRepository.kt](app/src/main/java/com/example/timerboxing/data/repository/FirebaseWorkoutRepository.kt), [firestore.rules](firestore.rules) |
+| UI-1 | Compose UI | [WorkoutDetailScreen.kt](app/src/main/java/com/example/timerboxing/presentation/workoutdetail/WorkoutDetailScreen.kt), [ExerciseDetailScreen.kt](app/src/main/java/com/example/timerboxing/presentation/exerciselist/ExerciseDetailScreen.kt) |
+| UI-2 | Stable list keys and screen chrome | [WorkoutListScreen.kt](app/src/main/java/com/example/timerboxing/presentation/workoutlist/WorkoutListScreen.kt), [ExerciseListScreen.kt](app/src/main/java/com/example/timerboxing/presentation/exerciselist/ExerciseListScreen.kt) |
+| UI-3 | Custom Material 3 theme | [Theme.kt](app/src/main/java/com/example/timerboxing/ui/theme/Theme.kt), [Color.kt](app/src/main/java/com/example/timerboxing/ui/theme/Color.kt), [Type.kt](app/src/main/java/com/example/timerboxing/ui/theme/Type.kt) |
+| UI-10 | State hoisting | [WorkoutSettingsRoute.kt](app/src/main/java/com/example/timerboxing/presentation/workoutsettings/WorkoutSettingsRoute.kt), [WorkoutSettingsScreen.kt](app/src/main/java/com/example/timerboxing/presentation/workoutsettings/WorkoutSettingsScreen.kt) |
+| CQ-1 | Idiomatic Kotlin models and UI state | [Workout.kt](app/src/main/java/com/example/timerboxing/domain/model/Workout.kt), [UiState.kt](app/src/main/java/com/example/timerboxing/presentation/UiState.kt) |
+| CQ-2 | Null-safe data handling | [ExerciseDto.kt](app/src/main/java/com/example/timerboxing/data/remote/ExerciseDto.kt), [FirebaseWorkoutRepository.kt](app/src/main/java/com/example/timerboxing/data/repository/FirebaseWorkoutRepository.kt) |
+| DD-1 | Meaningful commit history | [Commit history](#commit-history) |
+| DD-2 | README setup and libraries | [build and run](#build-and-run), [firebase setup](#firebase-setup), [exercise api setup](#exercise-api-setup), [build.gradle.kts](app/build.gradle.kts) |
+| DD-3 | Architecture diagram and package tree | [architecture.mmd](design/architecture.mmd), [package tree](#package-tree) |
+| DD-6 | Debug APK in GitHub Release | [build.gradle.kts](app/build.gradle.kts), [build and run](#build-and-run) |
+
+### Commit history
+
+Run `git log --oneline` from the repository root to review the commit history.
 
 ## Architecture
 
