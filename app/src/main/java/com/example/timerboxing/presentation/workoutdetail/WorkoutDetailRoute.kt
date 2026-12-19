@@ -26,9 +26,11 @@ fun WorkoutDetailRoute(
     onBack: () -> Unit,
     onSettings: () -> Unit,
     model: WorkoutDetailViewModel = koinViewModel(),
+    onWorkoutSelected: (Int) -> Unit = {},
 ) {
     TrackScreenView("workout_detail")
     val state by model.uiState.collectAsStateWithLifecycle()
+    val workouts by model.workouts.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
     val notificationPermission = rememberNotificationPermissionController(context)
@@ -66,5 +68,10 @@ fun WorkoutDetailRoute(
     WorkoutDetailScreen(state, navigateBack, { model.onPause(); onSettings() },
         model::onPlayPause, model::onStop, model::onNext, model::onRetry,
         notificationPermission.state == NotificationPermissionState.Denied,
-        notificationPermission.openSettings)
+        notificationPermission.openSettings,
+        workouts = workouts,
+        onWorkoutSelected = { workoutId ->
+            model.onStop()
+            onWorkoutSelected(workoutId)
+        })
 }

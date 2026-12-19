@@ -171,6 +171,11 @@ private fun AuthenticatedNavHost(
         ) { entry ->
             WorkoutDetailRoute(
                 onBack = { navController.popBackStack() },
+                onWorkoutSelected = { workoutId ->
+                    navController.navigate("workout/$workoutId") {
+                        popUpTo(entry.destination.id) { inclusive = true }
+                    }
+                },
                 onSettings = {
                     navController.navigate("settings/${entry.arguments?.getInt("workoutId")}") { launchSingleTop = true }
                 }

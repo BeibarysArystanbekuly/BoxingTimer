@@ -32,6 +32,7 @@ class WorkoutDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val clock: () -> Long = SystemClock::elapsedRealtime
 ) : ViewModel() {
+    val workouts = repository.workouts
     private val workoutId = savedStateHandle.get<Int>("workoutId")
     private val _uiState = MutableStateFlow(WorkoutDetailUiState())
     val uiState: StateFlow<WorkoutDetailUiState> = _uiState.asStateFlow()

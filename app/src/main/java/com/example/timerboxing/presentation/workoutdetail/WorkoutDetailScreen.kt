@@ -1,6 +1,21 @@
 package com.example.timerboxing.presentation.workoutdetail
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import com.example.timerboxing.domain.model.Workout
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import com.example.timerboxing.presentation.components.MetricBadge
@@ -55,7 +70,9 @@ fun WorkoutDetailScreen(
     onNext: () -> Unit = {},
     onRetry: () -> Unit = {},
     isNotificationPermissionDenied: Boolean = false,
-    onOpenNotificationSettings: () -> Unit = {}
+    onOpenNotificationSettings: () -> Unit = {},
+    workouts: List<Workout> = emptyList(),
+    onWorkoutSelected: (Int) -> Unit = {}
 ) {
     val workout = uiState.workout
     val isFinished = uiState.phase == WorkoutPhase.FINISHED
@@ -82,31 +99,17 @@ fun WorkoutDetailScreen(
                     navigationIconContentColor = foregroundColor,
                 ),
                 title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            workout?.name ?: when {
-                                uiState.isLoading -> "Loading workout"
-                                uiState.error != null -> "Could not load workout"
-                                else -> "Workout not found"
-                            },
-                            style = TextStyle(
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = foregroundColor
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Icon(
-                            painter = painterResource(R.drawable.ic_dropdown),
-                            contentDescription = "Select workout",
-                            modifier = Modifier.size(28.dp),
-                            tint = foregroundColor
-                        )
-                    }
+                    WorkoutPicker(
+                        title = workout?.name ?: when {
+                            uiState.isLoading -> "Loading workout"
+                            uiState.error != null -> "Could not load workout"
+                            else -> "Workout not found"
+                        },
+                        selectedId = workout?.id,
+                        workouts = workouts,
+                        onWorkoutSelected = onWorkoutSelected,
+                        contentColor = foregroundColor,
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -233,6 +236,98 @@ fun WorkoutDetailScreen(
                         modifier = Modifier.size(36.dp),
                         tint = foregroundColor
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutPicker(
+    title: String,
+    selectedId: Int?,
+    workouts: List<Workout>,
+    onWorkoutSelected: (Int) -> Unit,
+    contentColor: Color,
+) {
+    var expanded by remember(selectedId) { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val itemShape = RoundedCornerShape(14.dp)
+
+    Box {
+        Row(
+            modifier = Modifier
+                .clip(itemShape)
+                .clickable(
+                    enabled = workouts.isNotEmpty(),
+                    role = Role.Button,
+                    onClickLabel = "Choose workout",
+                    onClick = { expanded = true },
+                )
+                .sizeIn(minHeight = 48.dp)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (workouts.isNotEmpty()) {
+                Icon(
+                    painterResource(R.drawable.ic_dropdown),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp).rotate(if (expanded) 180f else 0f),
+                    tint = contentColor,
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded && workouts.isNotEmpty(),
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.widthIn(max = 296.dp).heightIn(max = 340.dp),
+            shape = RoundedCornerShape(22.dp),
+            containerColor = colors.surfaceContainerHigh,
+            border = BorderStroke(1.dp, colors.outlineVariant),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                workouts.forEach { workout ->
+                    val selected = workout.id == selectedId
+                    Surface(
+                        shape = itemShape,
+                        color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+                        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(min = 248.dp)
+                                .clip(itemShape)
+                                .selectable(selected = selected, role = Role.RadioButton) {
+                                    expanded = false
+                                    if (!selected) onWorkoutSelected(workout.id)
+                                }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(
+                                workout.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                "${workout.rounds} rounds · ${formatDuration(workout.workSeconds)} work · ${formatDuration(workout.restSeconds)} rest",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
                 }
             }
         }
